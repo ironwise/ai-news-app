@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { signInPathFor } from "@/lib/redirect-url";
 import { CategoryTabs } from "./_components/CategoryTabs";
 import { FetchNewsButton } from "./_components/FetchNewsButton";
 import { NewsCard } from "./_components/NewsCard";
@@ -21,9 +22,11 @@ type NewsPageProps = {
 
 export default async function NewsPage({ searchParams }: NewsPageProps) {
   // 데이터에 접근하는 이 지점에서 직접 보호한다 (경로 매칭에 의존하지 않음).
+  // 로그인 UI는 모달 하나로 모았으므로 루트로 보낸다 — 거기서 모달을 띄우고
+  // 로그인에 성공하면 이 경로로 되돌린다.
   const { userId } = await auth();
   if (!userId) {
-    redirect("/");
+    redirect(signInPathFor("/news"));
   }
 
   const { category } = await searchParams;
