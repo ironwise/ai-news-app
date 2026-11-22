@@ -73,10 +73,11 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
         <span className="text-slate-400">{formatDate(article.publishedAt)}</span>
       </div>
 
-      <h2 className="text-base font-bold leading-snug text-slate-900">
+      {/* break-words: 좁은 화면에서 끊기지 않는 긴 영문 토큰이 카드를 넘지 않게 한다 */}
+      <h2 className="text-base font-bold leading-snug break-words text-slate-900">
         {article.titleKo}
       </h2>
-      <p className="mt-1 text-xs leading-relaxed text-slate-400">
+      <p className="mt-1 text-xs leading-relaxed break-words text-slate-400">
         {article.originalTitle}
       </p>
 
@@ -98,12 +99,13 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
         </ul>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+      {/* 액션 줄은 모바일에서 min-h-11로 탭 영역을 확보한다(sm 이상은 기존 높이). */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
         <a
           href={article.url}
           target="_blank"
           rel="noreferrer noopener"
-          className="text-sm text-slate-500 underline-offset-4 hover:text-slate-900 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm text-slate-500 underline-offset-4 transition hover:text-slate-900 hover:underline sm:min-h-0"
         >
           원문 보기 ↗
         </a>
@@ -114,12 +116,12 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
               href={state.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700"
+              className="inline-flex min-h-11 items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 sm:min-h-0"
             >
               Notion에 저장됨 ↗
             </a>
           ) : (
-            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700">
+            <span className="inline-flex min-h-11 items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 sm:min-h-0">
               Notion에 저장됨
             </span>
           )
@@ -128,7 +130,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
             type="button"
             onClick={saveToNotion}
             disabled={state.kind === "saving"}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 sm:min-h-0"
           >
             {state.kind === "saving" ? "저장 중…" : "Notion 저장"}
           </button>

@@ -232,6 +232,8 @@ function tabClass(selected: boolean) {
   한국어 줄간격에 맞춘다.
 - 외부 링크는 예외 없이 `target="_blank" rel="noreferrer noopener"`, 끝에 `↗`.
 - 카드 전체를 링크로 감싸지 않는다 — 카드 안에 버튼이 있어 중첩 클릭이 된다.
+- 제목(2)과 원문 제목(3)에는 `break-words`를 준다. 모바일 1열에서 카드 폭이
+  312px 정도까지 줄어드는데, 끊기지 않는 긴 영문 토큰이 들어오면 카드를 넘친다.
 
 ### 4.4 버튼
 
@@ -250,6 +252,11 @@ function tabClass(selected: boolean) {
   `size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white`.
 - 파괴적 동작(삭제)은 실행 전에 `window.confirm`으로 결과를 한국어로 설명한다
   (예: 기사 N건이 '미분류'로 이동합니다).
+- **모바일 탭 영역**은 `min-h-11`(44px) + `sm:min-h-0`으로 확보한다. `py-1.5`
+  버튼은 ~32px, `text-xs` 링크는 ~16px으로 손가락에는 너무 작다. 데스크톱에서는
+  원래 높이로 돌아가므로 표의 클래스는 그대로 두고 이 두 개만 덧붙인다.
+  글자 위치가 밀리면 `inline-flex items-center`를, 정렬이 깨지면 음수 마진
+  (`-mr-2 sm:mr-0`)을 함께 쓴다.
 
 ### 4.5 빈 상태
 
@@ -305,6 +312,21 @@ function tabClass(selected: boolean) {
 
 오래 걸리는 작업은 **예상 시간을 알려 준다** — "RSS를 읽고 Claude가 번역·요약하는
 중입니다. 30초 정도 걸립니다."
+
+### 4.8 로딩·에러 화면 (`loading.tsx` / `error.tsx`)
+
+페이지가 서버에서 데이터를 기다리는 동안과 실패했을 때의 화면이다.
+둘 다 **페이지의 헤더를 그대로 반복해** 같은 자리에 있다는 느낌을 유지한다
+(`max-w-*` · `px-6 py-10` · `text-2xl font-bold tracking-tight`).
+
+- **로딩**: 스켈레톤을 쓰지 않는다(§1 원칙 4). 헤더 아래에 진행 안내 한 줄
+  (`text-xs text-slate-500`) — 예: "뉴스를 불러오는 중입니다…".
+- **에러**: 빈 상태와 같은 패널 모양에 테두리만 오류색으로 바꾼다
+  (`rounded-xl border border-rose-200 bg-white px-6 py-16 text-center`),
+  문구는 `text-sm text-rose-600`, 복구 버튼은 Secondary로 둔다.
+- 에러 화면에 **raw 에러 메시지를 넣지 않는다.** 한국어 고정 문구만 보여 주고
+  원본은 `console.error`로 남긴다. 서버 로그와 맞춰야 할 때만 `error.digest`를
+  `text-xs text-slate-400`으로 덧붙인다.
 
 ---
 

@@ -27,21 +27,25 @@ export default async function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
           <p className="mt-1 text-sm text-slate-500">
-            수집한 AI 뉴스 {articles.length}건을 최신순으로 모아 봅니다.
+            {articles.length === 0
+              ? "수집한 AI 뉴스를 최신순으로 모아 봅니다."
+              : `수집한 AI 뉴스 ${articles.length}건을 최신순으로 모아 봅니다.`}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <UserButton />
-          <div className="flex items-center gap-3">
+          {/* 모바일에서는 min-h-11로 탭 영역을 확보하고, 음수 마진으로 글자의
+              오른쪽 정렬은 그대로 유지한다. */}
+          <div className="-mr-2 flex items-center sm:mr-0">
             <Link
               href="/news"
-              className="text-xs text-slate-500 hover:text-slate-900"
+              className="inline-flex min-h-11 items-center px-2 text-xs text-slate-500 transition hover:text-slate-900 sm:min-h-0 sm:px-1.5"
             >
               뉴스 목록
             </Link>
             <Link
               href="/categories"
-              className="text-xs text-slate-500 hover:text-slate-900"
+              className="inline-flex min-h-11 items-center px-2 text-xs text-slate-500 transition hover:text-slate-900 sm:min-h-0 sm:px-1.5"
             >
               카테고리 관리
             </Link>
@@ -51,13 +55,17 @@ export default async function DashboardPage() {
 
       {articles.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <p className="text-sm text-slate-600">
-            아직 수집된 뉴스가 없습니다.{" "}
-            <Link href="/news" className="text-slate-900 underline underline-offset-4">
-              뉴스 목록
-            </Link>
-            에서 &apos;뉴스 가져오기&apos;를 눌러보세요.
+          <p className="text-sm text-slate-600">아직 수집된 뉴스가 없습니다.</p>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
+            &apos;뉴스 가져오기&apos;를 누르면 RSS를 읽고 Claude가 번역·요약합니다.
+            30초 정도 걸립니다.
           </p>
+          <Link
+            href="/news"
+            className="mt-5 inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 sm:min-h-0"
+          >
+            뉴스 목록으로 이동
+          </Link>
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
