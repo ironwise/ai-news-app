@@ -1,5 +1,5 @@
 {
-  "id": "3df846bb-068b-4c82-a988-19be744ee382",
+  "id": "38a97b90-0371-4794-9a16-4f8ac7640e20",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -47,6 +47,12 @@
         },
         "original_excerpt": {
           "name": "original_excerpt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "author": {
+          "name": "author",
           "type": "text",
           "primaryKey": false,
           "notNull": false

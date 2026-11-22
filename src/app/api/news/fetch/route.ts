@@ -106,6 +106,7 @@ export async function POST() {
             url: item.url,
             originalTitle: item.title,
             originalExcerpt: item.excerpt || null,
+            author: item.author,
             titleKo: analysis.titleKo,
             summaryKo: analysis.summaryKo,
             keyPoints: analysis.keyPoints,

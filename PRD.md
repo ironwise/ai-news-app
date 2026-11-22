@@ -223,6 +223,7 @@ AI 분야의 주요 소식은 대부분 영어권 매체에서 먼저 나온다.
 | `url` | `text` NOT NULL | 원문 링크 |
 | `original_title` | `text` NOT NULL | |
 | `original_excerpt` | `text` | HTML 제거 후 최대 1,500자 |
+| `author` | `text` | 원문 작성자. RSS `dc:creator` / Atom `<author><name>`, 최대 200자. 피드가 주지 않으면 null |
 | `title_ko` | `text` NOT NULL | |
 | `summary_ko` | `text` NOT NULL | |
 | `key_points` | `jsonb` NOT NULL | `string[]` |

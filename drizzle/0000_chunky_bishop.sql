@@ -6,6 +6,7 @@ CREATE TABLE "articles" (
 	"url" text NOT NULL,
 	"original_title" text NOT NULL,
 	"original_excerpt" text,
+	"author" text,
 	"title_ko" text NOT NULL,
 	"summary_ko" text NOT NULL,
 	"key_points" jsonb DEFAULT '[]'::jsonb NOT NULL,

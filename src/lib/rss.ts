@@ -30,6 +30,9 @@ export const ITEMS_PER_FEED = 10;
 /** Claude에 넘길 발췌 최대 길이 */
 const MAX_EXCERPT_CHARS = 1500;
 
+/** 작성자 이름 최대 길이 — 일부 피드가 바이라인에 소속까지 넣는다. */
+const MAX_AUTHOR_CHARS = 200;
+
 const FETCH_TIMEOUT_MS = 15_000;
 
 export type FeedItem = {
@@ -38,6 +41,7 @@ export type FeedItem = {
   url: string;
   title: string;
   excerpt: string;
+  author: string | null;
   publishedAt: Date | null;
 };
 
@@ -54,6 +58,10 @@ type RawItem = {
   contentSnippet?: string;
   summary?: string;
   "content:encoded"?: string;
+  // 작성자 필드도 피드마다 다르다. RSS는 dc:creator(=creator),
+  // Atom은 <author><name>을 rss-parser가 객체로 넘겨줄 수 있다.
+  creator?: string;
+  author?: string | { name?: string };
 };
 
 const parser: Parser<unknown, RawItem> = new Parser({
@@ -104,6 +112,16 @@ function pickExcerpt(item: RawItem): string {
   return best.slice(0, MAX_EXCERPT_CHARS);
 }
 
+/** 피드마다 다른 작성자 필드를 하나로 정규화한다. 없으면 null. */
+function pickAuthor(item: RawItem): string | null {
+  const raw =
+    item.creator ??
+    (typeof item.author === "string" ? item.author : item.author?.name);
+
+  const author = raw?.trim();
+  return author ? author.slice(0, MAX_AUTHOR_CHARS) : null;
+}
+
 function parseDate(item: RawItem): Date | null {
   const raw = item.isoDate ?? item.pubDate;
   if (!raw) return null;
@@ -145,6 +163,7 @@ async function fetchFeed(source: FeedSource): Promise<FeedItem[]> {
         url,
         title,
         excerpt: pickExcerpt(item),
+        author: pickAuthor(item),
         publishedAt: parseDate(item),
       };
     })

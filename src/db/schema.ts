@@ -49,6 +49,8 @@ export const articles = pgTable(
     url: text("url").notNull(),
     originalTitle: text("original_title").notNull(),
     originalExcerpt: text("original_excerpt"),
+    // 피드가 작성자를 주지 않는 경우가 흔하므로 nullable이다.
+    author: text("author"),
     titleKo: text("title_ko").notNull(),
     summaryKo: text("summary_ko").notNull(),
     keyPoints: jsonb("key_points").$type<string[]>().notNull().default([]),
