@@ -1,0 +1,334 @@
+# UI 가이드 — AI 뉴스 수집기
+
+이 문서는 **AI 뉴스 수집기**의 화면을 만들 때 따르는 규칙이다.
+스타일은 전부 **Tailwind CSS v4** 유틸리티로 작성하고, 별도 CSS 파일이나
+컴포넌트 라이브러리는 쓰지 않는다. 전역 CSS는 `src/app/globals.css` 한 곳뿐이며
+폰트 변수 선언 외에는 비어 있다 — **이 상태를 유지한다.**
+
+아래의 클래스 문자열은 예시가 아니라 **현재 코드에서 쓰는 값**이다.
+새 화면을 만들 때 임의의 값을 고르지 말고 여기 있는 조합을 재사용하라.
+
+---
+
+## 1. 원칙
+
+1. **읽는 화면이다.** 기사 제목·요약이 주인공이고, 테두리·그림자·색은 그것을
+   구분해 주는 보조 수단이다. 장식용 색면과 그라데이션을 쓰지 않는다.
+2. **중립 회색 + 포인트 한 점.** 기본 팔레트는 `slate` 하나다. 색이 들어가는 곳은
+   카테고리 배지/점, 성공(`emerald`), 오류(`rose`) 세 가지뿐이다.
+3. **깊이는 한 단계만.** 회색 배경(`bg-slate-50`) 위에 흰 카드(`bg-white`)를 얹는
+   2층 구조로 끝낸다. 카드 안에 또 카드를 넣지 않는다.
+4. **상태는 글로 말한다.** 로딩·성공·실패를 아이콘이나 색만으로 표현하지 않고
+   항상 한국어 문장을 함께 보여 준다.
+5. **모든 사용자 문구는 한국어.** 영어 원문이나 raw 에러 메시지를 UI로 흘리지 않는다
+   (외부 서비스 오류는 `src/lib/*`의 `describe*Error()`가 한국어로 바꿔 올린다).
+
+---
+
+## 2. 디자인 토큰
+
+### 2.1 색
+
+| 역할 | 클래스 | 쓰는 곳 |
+|---|---|---|
+| 페이지 배경 | `bg-slate-50` | `<body>` (layout.tsx) |
+| 표면 | `bg-white` | 카드, 폼 패널, 선택 안 된 칩 |
+| 본문 텍스트 | `text-slate-900` | `<body>` 기본, 제목 |
+| 본문(요약) | `text-slate-700` | 기사 요약 |
+| 보조 텍스트 | `text-slate-600` | 리스트 항목, 라벨, 설명 |
+| 흐린 텍스트 | `text-slate-500` | 페이지 설명, 링크 기본색 |
+| 가장 흐린 텍스트 | `text-slate-400` | 날짜, 원문 제목, 건수 |
+| 테두리 | `border-slate-200` | 카드, 비활성 칩 |
+| 입력 테두리 | `border-slate-300` | input, 보조 버튼 |
+| 강조(Primary) | `bg-slate-900` / `hover:bg-slate-800` | 주요 버튼, 선택된 칩 |
+| 성공 | `border-emerald-200 bg-emerald-50 text-emerald-700` | Notion 저장 완료 |
+| 오류 | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼 |
+
+**다크 모드는 지원하지 않는다.** `dark:` 변형을 쓰지 말 것 (전역에 다크 팔레트가
+정의되어 있지 않아 일부만 반전된 화면이 된다).
+
+### 2.2 카테고리 색 — 반드시 `category-colors.ts`를 거친다
+
+카테고리는 7색(`slate` `violet` `blue` `emerald` `amber` `cyan` `rose`) 중 하나를
+가진다. 색 클래스는 `src/lib/category-colors.ts`에 **전체 문자열로 나열**되어 있고,
+UI는 두 헬퍼만 호출한다.
+
+```tsx
+import { badgeClass, dotClass } from "@/lib/category-colors";
+
+<span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${badgeClass(category.color)}`}>
+  {category.name}
+</span>
+<span className={`size-2 rounded-full ${dotClass(category.color)}`} />
+```
+
+> ⚠️ `bg-${color}-100` 같은 **동적 클래스 조립 금지.** Tailwind가 정적으로 추출하지
+> 못해 빌드에서 클래스가 사라진다. 색을 추가하려면 `CATEGORY_COLORS`와 두 맵
+> (`BADGE_CLASSES`, `DOT_CLASSES`)에 **모두** 넣어야 한다.
+
+### 2.3 타이포그래피
+
+본문 폰트는 Geist이며 한국어는 `"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"`로
+폴백된다(`globals.css`의 `@theme inline`). 폰트를 추가로 불러오지 않는다.
+
+| 용도 | 클래스 |
+|---|---|
+| 랜딩 타이틀 | `text-3xl font-bold tracking-tight` |
+| 페이지 제목 | `text-2xl font-bold tracking-tight` |
+| 카드 제목 | `text-base font-bold leading-snug text-slate-900` |
+| 섹션 제목 | `text-sm font-semibold` |
+| 본문 | `text-sm leading-relaxed` |
+| 메타/보조 | `text-xs` |
+
+한국어는 줄바꿈이 촘촘해 보이므로 **여러 줄 문단에는 항상 `leading-relaxed`** 를 준다.
+
+### 2.4 모양 — 반지름 / 그림자 / 테두리
+
+| 요소 | 반지름 | 비고 |
+|---|---|---|
+| 카드, 빈 상태 패널 | `rounded-xl` | |
+| 폼 패널, 목록 행 | `rounded-lg` | |
+| 버튼, 입력 | `rounded-md` | |
+| 카테고리 칩, 배지, 점 | `rounded-full` | |
+
+그림자는 **카드에만** 쓴다: `shadow-sm` → `hover:shadow-md`.
+버튼·칩·입력에는 그림자를 주지 않는다. 테두리는 항상 `border` 1px이며, 두꺼운
+테두리나 `ring`은 배지(`ring-1`)와 포커스 표시에만 쓴다.
+
+### 2.5 간격
+
+- 페이지 좌우 여백: `px-6`, 상하: `py-10`
+- 카드 내부 패딩: `p-5` / 폼·목록 행: `p-4`~`p-5`
+- 카드 그리드 간격: `gap-5`
+- 칩 사이: `gap-2`
+- 카드 안 블록 사이: `mt-1`(짝 지어진 줄) / `mt-3`(문단 전환) / `pt-5`(하단 액션)
+
+---
+
+## 3. 레이아웃
+
+```
+<body class="min-h-full flex flex-col bg-slate-50 text-slate-900">
+  └ <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-10">   ← 대시보드
+      ├ header        제목 + 설명 ─────── 뉴스 가져오기 · 계정
+      ├ 카테고리 바   [전체][카테고리…][미분류]  [+ 카테고리]
+      └ 카드 그리드   grid gap-5 sm:grid-cols-2 lg:grid-cols-3
+```
+
+- 콘텐츠 폭: 대시보드 `max-w-6xl`, 관리/설정 화면 `max-w-4xl`, 로그인·랜딩은
+  `max-w-md`로 가운데 정렬.
+- `<main>`에 `flex-1`을 주어 짧은 페이지에서도 화면을 채운다.
+- 브레이크포인트는 `sm`(640px)과 `lg`(1024px) 두 개만 쓴다. 카드 1열 → 2열 → 3열.
+
+---
+
+## 4. 컴포넌트
+
+### 4.1 페이지 헤더
+
+제목·설명은 왼쪽, 액션은 오른쪽. 좁은 화면에서 줄바꿈되도록 `flex-wrap`과
+`items-start`를 쓴다.
+
+```tsx
+<header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <h1 className="text-2xl font-bold tracking-tight">AI 뉴스</h1>
+    <p className="mt-1 text-sm text-slate-500">
+      TechCrunch · The Verge의 AI 뉴스를 Claude가 한국어로 정리합니다.
+    </p>
+  </div>
+  <div className="flex items-start gap-4">{/* 주요 버튼, 계정 */}</div>
+</header>
+```
+
+### 4.2 카테고리 바 — 카드 목록 **바로 위**
+
+대시보드의 필터이자 현재 위치 표시다. 카드 그리드 바로 위에 `mb-6` 간격으로 둔다.
+구성 순서는 고정이다.
+
+```
+[ 전체 24 ] [ ● 모델/연구 9 ] [ ● 제품/서비스 7 ] … [ 미분류 2 ]  [ + 카테고리 ]
+```
+
+1. **전체** — 항상 첫 번째, 필터 없음(`/news`)
+2. **사용자 카테고리** — 저장 순서대로, 앞에 색 점(`dotClass`)과 뒤에 건수
+3. **미분류** — 건수가 0보다 클 때만 표시 (`?category=uncategorized`)
+4. **카테고리 추가 버튼** — 줄의 **맨 끝**
+
+칩의 기본/선택 상태:
+
+```tsx
+function tabClass(selected: boolean) {
+  return selected
+    ? "border-slate-900 bg-slate-900 text-white"
+    : "border-slate-200 bg-white text-slate-600 hover:border-slate-400";
+}
+
+<nav className="flex flex-wrap items-center gap-2">
+  <Link
+    href="/news"
+    className={`rounded-full border px-3.5 py-1.5 text-sm transition ${tabClass(active === undefined)}`}
+  >
+    전체 <span className="opacity-60">{counts.total}</span>
+  </Link>
+  {/* …카테고리 칩… */}
+</nav>
+```
+
+- 건수는 별도 색 대신 `opacity-60`으로 낮춘다 — 선택/비선택 양쪽에서 같은 규칙이 먹는다.
+- 칩은 **링크**다(`<Link>`). 필터 상태는 URL 쿼리(`?category=`)로만 표현하고
+  클라이언트 state로 들고 있지 않는다.
+- 칩과 추가 버튼의 높이를 맞춰야 하므로 패딩은 `px-3.5 py-1.5`로 통일한다.
+
+#### 카테고리 추가 버튼
+
+마지막 칩 뒤에 붙으며, **점선 테두리**로 "항목이 아니라 액션"임을 구분한다.
+`/categories`(카테고리 관리)로 이동한다.
+
+```tsx
+<Link
+  href="/categories"
+  aria-label="카테고리 추가"
+  className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3.5 py-1.5 text-sm text-slate-500 transition hover:border-slate-400 hover:text-slate-900"
+>
+  <span aria-hidden className="text-base leading-none">+</span>
+  카테고리
+</Link>
+```
+
+- 다른 칩들과 시각적으로 경쟁하지 않도록 배경은 투명하게 둔다.
+- 좁은 화면에서 줄이 넘어가면 자연스럽게 다음 줄 끝에 놓인다 — 별도 처리 불필요.
+
+### 4.3 뉴스 카드
+
+대시보드의 기본 단위. **높이를 서로 맞추고 액션을 바닥에 고정**하는 것이 핵심이다
+(`h-full` + `flex-col` + 액션 줄의 `mt-auto`).
+
+```tsx
+<article className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+```
+
+내용 순서(바꾸지 말 것):
+
+| # | 영역 | 스타일 |
+|---|---|---|
+| 1 | 메타 줄 — 출처 / 카테고리 배지 / 날짜 | `mb-3 flex flex-wrap items-center gap-2 text-xs` |
+| 2 | 한국어 제목 | `text-base font-bold leading-snug text-slate-900` |
+| 3 | 원문 제목 | `mt-1 text-xs leading-relaxed text-slate-400` |
+| 4 | 한국어 요약 | `mt-3 text-sm leading-relaxed text-slate-700` |
+| 5 | 핵심 포인트 (있을 때만) | `mt-3 space-y-1.5`, 각 항목 `flex gap-2 text-sm text-slate-600` |
+| 6 | 액션 줄 — 원문 보기 / Notion 저장 | `mt-auto flex items-center justify-between gap-3 pt-5` |
+| 7 | 오류 문구 (있을 때만) | `mt-2 text-xs leading-relaxed text-rose-600` |
+
+세부 규칙:
+
+- 출처 배지: `rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600`
+  (라벨은 `SOURCE_LABELS`에서 가져오고, 없으면 원래 값을 그대로 쓴다)
+- 카테고리 배지: `rounded-full px-2 py-0.5 font-medium ring-1` + `badgeClass(...)`.
+  카테고리가 없으면 **"미분류"** 문구와 기본 `slate` 색으로 떨어진다.
+- 날짜: `Intl.DateTimeFormat("ko-KR", { month:"long", day:"numeric", hour:"2-digit", minute:"2-digit" })`,
+  값이 없으면 `"날짜 미상"`.
+- 불릿은 `list-disc` 대신 `size-1 rounded-full bg-slate-400` 점을 `mt-1.5`로 띄워
+  한국어 줄간격에 맞춘다.
+- 외부 링크는 예외 없이 `target="_blank" rel="noreferrer noopener"`, 끝에 `↗`.
+- 카드 전체를 링크로 감싸지 않는다 — 카드 안에 버튼이 있어 중첩 클릭이 된다.
+
+### 4.4 버튼
+
+| 종류 | 클래스 | 쓰는 곳 |
+|---|---|---|
+| Primary | `rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60` | 뉴스 가져오기, 폼 제출 |
+| Secondary | `rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60` | Notion 저장, 수정 |
+| Danger | `rounded-md border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-50` | 삭제 |
+| Quiet(텍스트) | `text-sm text-slate-500 hover:text-slate-900` | 취소, 뒤로 가기, 보조 이동 |
+
+- 비활성은 `disabled` 속성 + `disabled:opacity-60`(또는 `-50`)으로만 표현한다.
+  숨기거나 회색 배경으로 바꾸지 않는다.
+- 로딩 중에는 라벨을 바꾼다: `뉴스 가져오기 → 가져오는 중…`, `저장 → 저장 중…`
+  (말줄임표는 `…` 한 글자).
+- 스피너가 필요하면 버튼 안에 `inline-flex items-center gap-2`로 넣는다:
+  `size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white`.
+- 파괴적 동작(삭제)은 실행 전에 `window.confirm`으로 결과를 한국어로 설명한다
+  (예: 기사 N건이 '미분류'로 이동합니다).
+
+### 4.5 빈 상태
+
+데이터가 없는 자리는 비워 두지 않고 점선 패널로 **다음 행동을 안내**한다.
+
+```tsx
+<div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+  <p className="text-sm text-slate-600">
+    아직 수집된 뉴스가 없습니다. &apos;뉴스 가져오기&apos;를 눌러보세요.
+  </p>
+</div>
+```
+
+"수집된 기사가 아예 없음"과 "이 카테고리만 비어 있음"은 **다른 문구**를 쓴다.
+
+### 4.6 폼
+
+```tsx
+<label className="block">
+  <span className="mb-1 block text-xs font-medium text-slate-600">이름</span>
+  <input
+    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+  />
+</label>
+```
+
+- 라벨은 `<label>`로 입력을 감싸 암묵적으로 연결한다.
+- 포커스는 `outline-none focus:border-slate-900` — 테두리 색 변화로만 표시한다.
+- 라벨 뒤 보조 설명은 `font-normal text-slate-400`으로 톤을 낮춰 덧붙인다.
+- 입력 제한은 `required` / `maxLength`로 브라우저에 맡기고, 서버 검증 결과는
+  아래 상태 문구로 돌려준다.
+- 색 선택처럼 라디오를 시각화할 때는 `peer sr-only` + `peer-checked:ring-2`를 쓴다
+  (네이티브 라디오를 지우지 않으므로 키보드 접근이 유지된다).
+
+### 4.7 상태·알림 문구
+
+토스트나 모달 알림을 쓰지 않는다. **동작을 일으킨 컨트롤 바로 옆**에 작은 문구로 띄운다.
+
+| 종류 | 클래스 |
+|---|---|
+| 성공 | `text-sm text-emerald-600` (또는 `border-emerald-200 bg-emerald-50 text-emerald-700` 배지) |
+| 실패 | `text-sm text-rose-600` / 카드 안에서는 `text-xs` |
+| 진행 안내 | `text-xs text-slate-500` |
+
+오류가 여러 건이면 목록을 펼침으로 접는다:
+
+```tsx
+<details>
+  <summary className="cursor-pointer text-xs text-rose-600">오류 3건 보기</summary>
+  <ul className="mt-1 space-y-1 text-xs text-rose-600">…</ul>
+</details>
+```
+
+오래 걸리는 작업은 **예상 시간을 알려 준다** — "RSS를 읽고 Claude가 번역·요약하는
+중입니다. 30초 정도 걸립니다."
+
+---
+
+## 5. 상호작용 규칙
+
+- 호버가 있는 모든 요소에 `transition`을 붙인다(지속시간은 기본값).
+- 호버 효과는 한 가지만 바꾼다: 카드는 그림자, 칩은 테두리, 버튼은 배경, 링크는 글자색.
+- 클릭 후 바뀌는 서버 데이터는 `router.refresh()`를 `startTransition`으로 감싸
+  갱신한다(페이지 전체 리로드 금지).
+- 낙관적 UI를 쓰지 않는다. 저장이 끝난 뒤에 상태를 바꾼다.
+
+## 6. 접근성
+
+- 장식용 요소(점, 스피너, `+` 기호)에는 `aria-hidden`을 준다.
+- 아이콘만 있는 컨트롤에는 `aria-label`을 준다.
+- 상태를 색으로만 구분하지 않는다 — 배지에는 텍스트가, 선택된 칩에는 대비가 함께 있다.
+- 흐린 회색(`text-slate-400`)은 날짜·건수 같은 **보조 정보에만** 쓰고 본문에 쓰지 않는다.
+- 카드 제목은 `<h2>`, 페이지 제목은 `<h1>` — 시각적 크기 때문에 레벨을 건너뛰지 않는다.
+
+## 7. 하지 말 것
+
+- `bg-${color}-100` 같은 동적 Tailwind 클래스 조립 (§2.2)
+- `dark:` 변형, 임의 값(`text-[13px]`), 인라인 `style`
+- 새 전역 CSS 규칙 추가 — `globals.css`는 폰트 변수 선언만 유지한다
+- `slate` 외의 회색 계열(`gray`, `zinc`, `neutral`) 혼용
+- 토스트·모달 알림, 카드 안의 카드, 2단계 이상의 그림자
+- 영어 원문 에러 메시지 노출

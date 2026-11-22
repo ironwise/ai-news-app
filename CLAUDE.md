@@ -17,6 +17,11 @@ npm run db:verify    # DB 불변식 검증 — 키 없이 실행 가능
 **테스트 프레임워크는 없다.** 단위/통합 테스트 러너가 설치되어 있지 않으므로 "테스트를
 실행해달라"는 요청에는 `npm run db:verify` + 타입 체크 + 린트가 현재 가진 전부다.
 
+환경변수는 `.env.example`에 전부 있다 (`DATABASE_URL` · Clerk 2개 · `ANTHROPIC_API_KEY` ·
+`NOTION_TOKEN`/`NOTION_DATABASE_ID`). 검증 수단 중 **키가 전혀 필요 없는 것은
+`lint`·`tsc --noEmit`·`db:verify`** 이고, `db:push`/`db:studio`는 `DATABASE_URL`을,
+`dev`에서 수집까지 돌려보려면 나머지 전부를 요구한다.
+
 `npm run db:verify`는 `scripts/db-verify.mjs`가 **`drizzle/` 안의 첫 `.sql` 파일을 읽어**
 인메모리 Postgres(PGlite)에 올리고 중복 방지·기사 보존·사용자 격리를 검증한다.
 `src/db/schema.ts`를 수정하면 `npx drizzle-kit generate`로 SQL을 다시 만들어야
@@ -40,7 +45,8 @@ npm run db:verify    # DB 불변식 검증 — 키 없이 실행 가능
 Claude API(번역·요약·분류) · Notion API(아카이빙). 각 외부 서비스는 `src/lib/` 또는
 `src/db/`의 모듈 하나에 격리되어 있고, 라우트는 그 모듈만 호출한다.
 
-제품 요구사항과 설계 결정의 **근거**는 `PRD.md`에, 설정 절차는 `README.md`에 있다.
+제품 요구사항과 설계 결정의 **근거**는 `PRD.md`에, 설정 절차는 `README.md`에,
+화면 스타일 규칙은 `ui.md`에 있다.
 동작을 바꾸기 전에 PRD 4장(확정된 제품 결정 D1~D4)을 확인하라.
 
 ### 인증 — 경로 매칭에 의존하지 않는다
@@ -56,6 +62,28 @@ Claude API(번역·요약·분류) · Notion API(아카이빙). 각 외부 서�
 2. **모든 DB 쿼리의 where 절에 `userId` 조건을 예외 없이 포함한다.**
 3. 페이지라면 `export const instant = false` 를 선언한다.
 
+로그인 UI는 **루트(`/`)의 Clerk 모달 하나**다. 보호된 페이지는 직접 `/sign-in`으로
+보내지 말고 `redirect(signInPathFor("/news"))` → `/?redirect_url=/news` 로 보낸다.
+루트는 그 값을 `sanitizeRedirectPath()`로 통과시킨 뒤에만 쓴다 (단일 슬래시 경로만 허용 —
+`//evil.com` 류 open redirect 방지, `src/lib/redirect-url.ts`). **`/sign-in`·`/sign-up`
+라우트는 쓰이지 않아 보이지만 지우지 마라** — 이메일 인증 링크·소셜 콜백·비밀번호
+재설정처럼 Clerk이 전체 페이지로 돌려보내는 흐름의 착지점이다.
+
+### 쓰기 경로 — Server Action인가 API 라우트인가
+
+DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), 외부 API를
+호출하는 쓰기는 **라우트 핸들러**(`src/app/api/...`)다. 이 구분을 유지하라.
+
+- Server Action은 던지지 않고 `ActionState = { ok, message? }` 를 돌려주고, 폼은
+  `useActionState`로 그 문구를 그대로 보여준다. 유니크 위반은 Postgres 코드 `23505`로
+  판별해 한국어 메시지로 바꾼다 (`isUniqueViolation`).
+- 카테고리를 바꾸면 `/categories`와 `/news` **둘 다** `revalidatePath` 한다 — 뉴스 화면의
+  탭과 배지가 같은 데이터를 쓴다.
+- API 라우트는 응답 타입을 **export**하고 (`FetchNewsResult`) 클라이언트 컴포넌트가
+  그것을 import해 쓴다. 상태 표시 문구는 서버가 아니라 클라이언트에서 조립한다.
+- 기사처럼 사용자 소유 리소스를 받는 라우트는 `id`만 믿지 말고 `userId`와 함께 조회해
+  소유권을 확인한 뒤 진행한다 (`api/notion/save`).
+
 ### DB — 제약 두 개가 요구사항을 보장한다
 
 `src/db/schema.ts`의 두 제약은 장식이 아니라 제품 요구사항의 구현체다. 제거하면
@@ -70,6 +98,11 @@ Claude API(번역·요약·분류) · Notion API(아카이빙). 각 외부 서�
 
 `categoryId === null` 이 '미분류'다. 별도 레코드가 없으므로 목록 쿼리는 `leftJoin`,
 필터 값은 문자열 `"uncategorized"`로 표현된다 (`src/db/queries.ts`).
+
+신규 사용자의 기본 카테고리 6개는 마이그레이션이 아니라 **첫 페이지 조회 때
+`getOrSeedCategories()`가 심는다** (`DEFAULT_CATEGORIES`, `src/db/queries.ts`).
+카테고리를 읽는 페이지는 `listCategories()` 대신 이 함수를 써야 빈 화면이 안 나온다.
+이 상수의 `description`은 분류 프롬프트에 그대로 들어가므로 문구를 가볍게 바꾸지 마라.
 
 ### 수집 파이프라인 (`src/app/api/news/fetch/route.ts`)
 
@@ -118,11 +151,22 @@ HTML 제거 후 1,500자로 자른다.
 (인증 실패 / 레이트 리밋 / 연결 누락 / 속성 불일치 등). raw 에러나 영어 메시지를
 UI로 흘리지 마라.
 
+### 화면 스타일 — `ui.md`
+
+JSX에 클래스를 쓰기 전에 **`ui.md`를 읽어라.** 색·타이포·반지름·간격 토큰과
+주요 컴포넌트(페이지 헤더, 카테고리 바, 뉴스 카드, 버튼, 빈 상태, 폼, 상태 문구)의
+클래스 조합이 거기 정리되어 있다. 값은 임의로 고르지 말고 그 조합을 재사용한다.
+
+핵심만 옮기면: 스타일은 Tailwind 유틸리티로만 쓰고 `globals.css`에 규칙을 추가하지
+않는다 · 팔레트는 `slate` 하나에 카테고리 색·`emerald`(성공)·`rose`(오류)뿐이다 ·
+다크 모드(`dark:`)는 지원하지 않는다 · 토스트 대신 컨트롤 옆 작은 문구로 상태를 알린다.
+
 ### 카테고리 색상
 
 `src/lib/category-colors.ts`에 7색의 Tailwind 클래스 **문자열 전체가 나열**되어 있다.
 Tailwind가 정적 추출할 수 있어야 하므로 `bg-${color}-100` 같은 동적 조립을 쓰지 마라.
 색을 추가하려면 `CATEGORY_COLORS`와 두 클래스 맵에 모두 넣어야 한다.
+UI에서는 이 맵을 직접 읽지 말고 `badgeClass()` / `dotClass()`만 호출한다.
 
 ## 범위 밖 (의도적으로 빼둔 것)
 
