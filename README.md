@@ -11,6 +11,7 @@ TechCrunch와 The Verge의 AI 섹션 RSS를 수집해, Claude가 한국어로 �
 - '뉴스 가져오기' 버튼으로 RSS 수집 → Claude가 기사당 한 번의 호출로 번역·요약·분류
 - 카테고리별 필터링, 카테고리 추가/수정/삭제
 - 기사 카드의 '뉴스 저장' 버튼으로 Notion 데이터베이스에 아카이빙 (저장되면 '저장됨'으로 바뀐다)
+- 화면 두 개 — `/news`는 카테고리 필터와 전체 목록, `/dashboard`는 최신순 9장씩 페이지
 
 ## 기술 스택
 
@@ -24,7 +25,15 @@ TechCrunch와 The Verge의 AI 섹션 RSS를 수집해, Claude가 한국어로 �
 
 ## 설정
 
-### 1. 환경변수
+### 1. 클론
+
+```bash
+git clone https://github.com/ironwise/ai-news-app.git
+cd ai-news-app
+npm install
+```
+
+### 2. 환경변수
 
 `.env.example`을 복사해 `.env.local`을 만들고 값을 채웁니다.
 
@@ -41,7 +50,7 @@ cp .env.example .env.local
 | `NOTION_TOKEN` | 아래 Notion 설정 참고 |
 | `NOTION_DATABASE_ID` | 아래 Notion 설정 참고 |
 
-### 2. 데이터베이스 테이블 생성
+### 3. 데이터베이스 테이블 생성
 
 ```bash
 npm run db:push     # 스키마를 Neon에 반영
@@ -58,7 +67,7 @@ npm run db:verify
 이 스크립트가 필요 없으면 `scripts/db-verify.mjs`를 지우고
 `npm uninstall -D @electric-sql/pglite`로 제거하면 됩니다.
 
-### 3. Notion 설정
+### 4. Notion 설정
 
 이 네 단계를 모두 해야 저장이 동작합니다. 특히 **3번을 빠뜨리면** `object_not_found`
 오류가 납니다 — 통합을 만들어도 데이터베이스에 연결하지 않으면 접근 권한이 없습니다.
@@ -87,11 +96,18 @@ npm run db:verify
                                       ^^^^^^^^^^^^^^^^^^ 이 부분
    ```
 
-### 4. 실행
+### 5. 실행
 
 ```bash
-npm install
-npm run dev     # http://localhost:3000
+npm run dev          # http://localhost:3000
+```
+
+그 외 명령:
+
+```bash
+npm run build        # 프로덕션 빌드
+npm run lint         # ESLint
+npx tsc --noEmit     # 타입 체크
 ```
 
 ## 동작 방식
@@ -156,15 +172,18 @@ src/
     news/page.tsx                   카드 그리드 + 카테고리 필터
     categories/page.tsx             카테고리 관리
     categories/actions.ts           카테고리 CRUD (Server Actions)
-    dashboard/page.tsx              대시보드 (수집 버튼 + 전체 카드)
+    dashboard/page.tsx              대시보드 (수집 버튼 + 9장씩 페이지)
+    dashboard/error.tsx             조회 실패 시 retry()로 재조회
     api/news/collect/route.ts       1단계 — RSS 수집 (지난 24시간)
     api/news/analyze/route.ts       2단계 — 번역·요약·분류 (배치 UPDATE)
     api/notion/save/route.ts        Notion 저장
   db/schema.ts                      categories, articles 테이블
   db/queries.ts                     목록 조회, 기본 카테고리 시드
-  lib/rss.ts                        피드 정의 + 파싱/정규화
-  lib/claude.ts                     번역·요약·분류
-  lib/notion.ts                     Notion 페이지 생성
+  lib/rss.ts                        피드 정의 + 파싱/정규화 (수집 윈도우 상수)
+  lib/claude.ts                     번역·요약·분류 (MODEL 상수)
+  lib/notion.ts                     Notion 페이지 생성 (PROPERTY_CANDIDATES)
+  lib/category-colors.ts            카테고리 7색 Tailwind 클래스
+  lib/redirect-url.ts               로그인 후 복귀 경로 검증
 ```
 
 ## 알려진 제약
