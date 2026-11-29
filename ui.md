@@ -41,7 +41,7 @@
 | 테두리 | `border-slate-200` | 카드, 비활성 칩 |
 | 입력 테두리 | `border-slate-300` | input, 보조 버튼 |
 | 강조(Primary) | `bg-slate-900` / `hover:bg-slate-800` | 주요 버튼, 선택된 칩 |
-| 성공 | `border-emerald-200 bg-emerald-50 text-emerald-700` | Notion 저장 완료 |
+| 성공 | `border-emerald-200 bg-emerald-50 text-emerald-700` | 뉴스 저장 완료('저장됨') |
 | 오류 | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼 |
 
 **다크 모드는 지원하지 않는다.** `dark:` 변형을 쓰지 말 것 (전역에 다크 팔레트가
@@ -217,7 +217,7 @@ function tabClass(selected: boolean) {
 | 3 | 원문 제목 | `mt-1 text-xs leading-relaxed text-slate-400` |
 | 4 | 한국어 요약 | `mt-3 text-sm leading-relaxed text-slate-700` |
 | 5 | 핵심 포인트 (있을 때만) | `mt-3 space-y-1.5`, 각 항목 `flex gap-2 text-sm text-slate-600` |
-| 6 | 액션 줄 — 원문 보기 / Notion 저장 | `mt-auto flex items-center justify-between gap-3 pt-5` |
+| 6 | 액션 줄 — 원문 보기 / 뉴스 저장 | `mt-auto flex items-center justify-between gap-3 pt-5` |
 | 7 | 오류 문구 (있을 때만) | `mt-2 text-xs leading-relaxed text-rose-600` |
 
 세부 규칙:
@@ -240,14 +240,15 @@ function tabClass(selected: boolean) {
 | 종류 | 클래스 | 쓰는 곳 |
 |---|---|---|
 | Primary | `rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60` | 뉴스 가져오기, 폼 제출 |
-| Secondary | `rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60` | Notion 저장, 수정 |
+| Secondary | `rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60` | 뉴스 저장, 수정 |
 | Danger | `rounded-md border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-50` | 삭제 |
 | Quiet(텍스트) | `text-sm text-slate-500 hover:text-slate-900` | 취소, 뒤로 가기, 보조 이동 |
 
 - 비활성은 `disabled` 속성 + `disabled:opacity-60`(또는 `-50`)으로만 표현한다.
   숨기거나 회색 배경으로 바꾸지 않는다.
-- 로딩 중에는 라벨을 바꾼다: `뉴스 가져오기 → 가져오는 중…`, `저장 → 저장 중…`
+- 로딩 중에는 라벨을 바꾼다: `뉴스 가져오기 → 가져오는 중…`, `뉴스 저장 → 저장 중…`
   (말줄임표는 `…` 한 글자).
+- 저장이 끝난 버튼은 `저장됨`(성공색)으로 바뀌고 Notion 페이지 링크가 된다.
 - 스피너가 필요하면 버튼 안에 `inline-flex items-center gap-2`로 넣는다:
   `size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white`.
 - 파괴적 동작(삭제)은 실행 전에 `window.confirm`으로 결과를 한국어로 설명한다

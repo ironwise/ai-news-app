@@ -8,17 +8,30 @@ import type { Article } from "@/db/schema";
 import { SOURCE_LABELS } from "./rss";
 
 /**
- * 기대하는 Notion 데이터베이스 속성 이름.
+ * 기대하는 Notion 데이터베이스 속성 — 이름 후보와 받아줄 타입을 함께 적는다.
  * 제목(title) 속성은 이름이 무엇이든 자동으로 찾으므로 여기 없다.
- * 나머지는 이름이 맞지 않으면 조용히 건너뛴다 — 저장 자체는 성공시킨다.
+ *
+ * 같은 뜻의 속성을 사람마다 다른 이름(발행일/날짜)과 다른 타입(선택/텍스트)으로
+ * 만들기 때문에, 후보 중 하나라도 맞으면 채우고 전부 어긋나면 조용히 건너뛴다
+ * — 설정이 달라도 저장 자체는 성공시킨다 (PRD FR-6.7).
+ * 앞에 적은 이름·타입이 우선이다.
  */
-const PROPERTY_NAMES = {
-  url: "원문 링크",
-  category: "카테고리",
-  source: "출처",
-  publishedAt: "발행일",
-  summary: "요약",
-} as const;
+const PROPERTY_CANDIDATES = {
+  url: { names: ["원문 링크", "링크", "URL"], types: ["url", "rich_text"] },
+  category: {
+    names: ["카테고리", "분류"],
+    types: ["select", "multi_select", "rich_text"],
+  },
+  source: {
+    names: ["출처", "매체"],
+    types: ["select", "multi_select", "rich_text"],
+  },
+  publishedAt: { names: ["발행일", "날짜"], types: ["date", "rich_text"] },
+  summary: { names: ["요약"], types: ["rich_text"] },
+} as const satisfies Record<
+  string,
+  { names: readonly string[]; types: readonly string[] }
+>;
 
 const NOTION_TEXT_LIMIT = 2000;
 
@@ -107,16 +120,42 @@ function displaySummary(article: Article): string | null {
   return article.summaryKo ?? article.originalExcerpt;
 }
 
-/** 요청한 이름의 속성이 기대한 타입으로 존재할 때만 true */
-function hasProperty(
+type MatchedProperty = { key: string; type: string };
+
+/** 후보 이름을 앞에서부터 보며, 받아줄 타입으로 존재하는 첫 속성을 돌려준다. */
+function findProperty(
   properties: Record<string, { type: string }>,
-  name: string,
-  type: string,
-): boolean {
-  return properties[name]?.type === type;
+  candidate: { names: readonly string[]; types: readonly string[] },
+): MatchedProperty | null {
+  for (const name of candidate.names) {
+    const type = properties[name]?.type;
+    if (type && (candidate.types as readonly string[]).includes(type)) {
+      return { key: name, type };
+    }
+  }
+  return null;
 }
 
 type PageProperties = NonNullable<CreatePageParameters["properties"]>;
+type PropertyValue = PageProperties[string];
+
+function richText(text: string): PropertyValue {
+  return { rich_text: [{ text: { content: truncate(text) } }] };
+}
+
+/** 선택·다중 선택·텍스트 중 실제 타입에 맞는 값으로 만든다. */
+function nameValue(type: string, name: string): PropertyValue | null {
+  switch (type) {
+    case "select":
+      return { select: { name } };
+    case "multi_select":
+      return { multi_select: [{ name }] };
+    case "rich_text":
+      return richText(name);
+    default:
+      return null;
+  }
+}
 
 function buildProperties(
   article: Article,
@@ -136,37 +175,47 @@ function buildProperties(
     };
   }
 
-  if (hasProperty(properties, PROPERTY_NAMES.url, "url")) {
-    result[PROPERTY_NAMES.url] = { url: article.url };
+  const urlProperty = findProperty(properties, PROPERTY_CANDIDATES.url);
+  if (urlProperty) {
+    result[urlProperty.key] =
+      urlProperty.type === "url" ? { url: article.url } : richText(article.url);
   }
 
-  if (
-    categoryName &&
-    hasProperty(properties, PROPERTY_NAMES.category, "select")
-  ) {
-    result[PROPERTY_NAMES.category] = { select: { name: categoryName } };
+  const categoryProperty = findProperty(
+    properties,
+    PROPERTY_CANDIDATES.category,
+  );
+  if (categoryName && categoryProperty) {
+    const value = nameValue(categoryProperty.type, categoryName);
+    if (value) result[categoryProperty.key] = value;
   }
 
-  if (hasProperty(properties, PROPERTY_NAMES.source, "select")) {
-    result[PROPERTY_NAMES.source] = {
-      select: { name: SOURCE_LABELS[article.source] ?? article.source },
-    };
+  const sourceProperty = findProperty(properties, PROPERTY_CANDIDATES.source);
+  if (sourceProperty) {
+    const value = nameValue(
+      sourceProperty.type,
+      SOURCE_LABELS[article.source] ?? article.source,
+    );
+    if (value) result[sourceProperty.key] = value;
   }
 
-  if (
-    article.publishedAt &&
-    hasProperty(properties, PROPERTY_NAMES.publishedAt, "date")
-  ) {
-    result[PROPERTY_NAMES.publishedAt] = {
-      date: { start: article.publishedAt.toISOString() },
-    };
+  const dateProperty = findProperty(
+    properties,
+    PROPERTY_CANDIDATES.publishedAt,
+  );
+  if (article.publishedAt && dateProperty) {
+    const iso = article.publishedAt.toISOString();
+    result[dateProperty.key] =
+      dateProperty.type === "date"
+        ? { date: { start: iso } }
+        : // 텍스트 속성에는 ISO 날짜(YYYY-MM-DD)만 넣는다 — 정렬이 되는 표기다.
+          richText(iso.slice(0, 10));
   }
 
   const summary = displaySummary(article);
-  if (summary && hasProperty(properties, PROPERTY_NAMES.summary, "rich_text")) {
-    result[PROPERTY_NAMES.summary] = {
-      rich_text: [{ text: { content: truncate(summary) } }],
-    };
+  const summaryProperty = findProperty(properties, PROPERTY_CANDIDATES.summary);
+  if (summary && summaryProperty) {
+    result[summaryProperty.key] = richText(summary);
   }
 
   return result;
