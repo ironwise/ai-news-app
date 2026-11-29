@@ -97,18 +97,22 @@ export type ArticleListItem = {
 };
 
 /** `categoryFilter`: undefined = 전체, "uncategorized" = 미분류, 그 외 = 카테고리 id */
+function categoryCondition(categoryFilter?: string) {
+  if (categoryFilter === undefined) return undefined;
+  return categoryFilter === "uncategorized"
+    ? isNull(articles.categoryId)
+    : eq(articles.categoryId, categoryFilter);
+}
+
+/** 페이지네이션 구간. 주면 그만큼만 가져온다 (주지 않으면 전체). */
+export type ArticleSlice = { limit: number; offset: number };
+
 export async function listArticles(
   userId: string,
   categoryFilter?: string,
+  slice?: ArticleSlice,
 ): Promise<ArticleListItem[]> {
-  const categoryCondition =
-    categoryFilter === undefined
-      ? undefined
-      : categoryFilter === "uncategorized"
-        ? isNull(articles.categoryId)
-        : eq(articles.categoryId, categoryFilter);
-
-  return db
+  const query = db
     .select({
       id: articles.id,
       source: articles.source,
@@ -127,11 +131,30 @@ export async function listArticles(
     })
     .from(articles)
     .leftJoin(categories, eq(articles.categoryId, categories.id))
-    .where(and(eq(articles.userId, userId), categoryCondition))
+    .where(and(eq(articles.userId, userId), categoryCondition(categoryFilter)))
     .orderBy(
       sql`${articles.publishedAt} desc nulls last`,
       desc(articles.fetchedAt),
-    );
+    )
+    .$dynamic();
+
+  return slice ? query.limit(slice.limit).offset(slice.offset) : query;
+}
+
+/**
+ * 페이지네이션용 전체 건수. `categoryFilter`의 의미는 `listArticles`와 같다.
+ * 마지막 페이지 번호를 알아야 하므로 목록과 별개로 센다.
+ */
+export async function countArticles(
+  userId: string,
+  categoryFilter?: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(articles)
+    .where(and(eq(articles.userId, userId), categoryCondition(categoryFilter)));
+
+  return row?.count ?? 0;
 }
 
 /** 카테고리 탭에 표시할 기사 수 — 카테고리별 + 미분류 */

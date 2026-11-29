@@ -101,6 +101,12 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
 `categoryId === null` 이 '미분류'다. 별도 레코드가 없으므로 목록 쿼리는 `leftJoin`,
 필터 값은 문자열 `"uncategorized"`로 표현된다 (`src/db/queries.ts`).
 
+`listArticles(userId, categoryFilter?, slice?)`의 세 번째 인자가 페이지네이션 구간이다
+(주지 않으면 전체). 마지막 페이지를 알아야 범위 밖 `?page=`를 되돌릴 수 있으므로
+**건수는 `countArticles()`로 따로 센다.** 두 함수는 같은 `categoryCondition()`을 쓰니
+필터 의미가 어긋나지 않게 거기만 고쳐라. 현재 페이지를 나눈 화면은 `/dashboard`
+(9장)뿐이고 `/news`는 전체를 한 번에 보여 준다.
+
 신규 사용자의 기본 카테고리 6개는 마이그레이션이 아니라 **첫 페이지 조회 때
 `getOrSeedCategories()`가 심는다** (`DEFAULT_CATEGORIES`, `src/db/queries.ts`).
 카테고리를 읽는 페이지는 `listCategories()` 대신 이 함수를 써야 빈 화면이 안 나온다.
