@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { signInPathFor } from "@/lib/redirect-url";
 import { CategoryTabs } from "./_components/CategoryTabs";
-import { FetchNewsButton } from "./_components/FetchNewsButton";
+import { CollectNewsButton } from "./_components/CollectNewsButton";
 import { NewsCard } from "./_components/NewsCard";
 import {
   countArticlesByCategory,
@@ -52,11 +52,11 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI 뉴스</h1>
           <p className="mt-1 text-sm text-slate-500">
-            TechCrunch · The Verge의 AI 뉴스를 Claude가 한국어로 정리합니다.
+            TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 뉴스를 모읍니다.
           </p>
         </div>
         <div className="flex items-start gap-4">
-          <FetchNewsButton />
+          <CollectNewsButton />
           <div className="flex flex-col items-end gap-2">
             <UserButton />
             <Link

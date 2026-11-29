@@ -9,12 +9,16 @@ const check = (label, ok, detail = "") => {
 };
 
 // --- 0. db:push가 적용할 DDL을 그대로 실행 ---
-const sqlFile = readdirSync("drizzle").find((f) => f.endsWith(".sql"));
-const ddl = readFileSync(`drizzle/${sqlFile}`, "utf8");
-for (const stmt of ddl.split("--> statement-breakpoint")) {
-  if (stmt.trim()) await db.exec(stmt);
+// drizzle/의 .sql을 파일명 순서대로 전부 적용한다 — 스키마를 바꾸면 0001, 0002…가
+// 더 쌓이므로 첫 파일만 읽으면 검증이 옛 스키마를 보게 된다.
+const sqlFiles = readdirSync("drizzle").filter((f) => f.endsWith(".sql")).sort();
+for (const file of sqlFiles) {
+  const ddl = readFileSync(`drizzle/${file}`, "utf8");
+  for (const stmt of ddl.split("--> statement-breakpoint")) {
+    if (stmt.trim()) await db.exec(stmt);
+  }
 }
-console.log(`\n[0] DDL 적용 (drizzle/${sqlFile})`);
+console.log(`\n[0] DDL 적용 (drizzle/ — ${sqlFiles.join(", ")})`);
 const tables = await db.query(
   `select table_name from information_schema.tables where table_schema='public' order by table_name`);
 check("테이블 2개 생성", tables.rows.length === 2,
@@ -111,6 +115,33 @@ const del = await db.query(
   `delete from "categories" where "categories"."id"=$1 and "categories"."user_id"=$2 returning "name"`,
   [otherCat, "user_A"]);
 check("다른 사용자의 카테고리 삭제 차단", del.rows.length === 0);
+
+// --- 6. 번역 전 기사 저장 (RSS 전용 수집) ---
+console.log("\n[6] RSS 전용 수집 — 번역·요약 없이 저장");
+const RSS_INSERT = `insert into articles
+  (user_id,source,guid,url,original_title,original_excerpt,author,published_at)
+  values ($1,$2,$3,$4,$5,$6,$7,$8)
+  on conflict ("user_id","guid") do nothing returning id, title_ko, summary_ko, key_points, category_id`;
+const rss = await db.query(RSS_INSERT, [
+  "user_C", "techcrunch", "g-rss", "https://x/g-rss",
+  "Raw title", "발췌", "Jane Doe", "2026-11-23T01:00:00Z",
+]);
+check("title_ko 없이도 INSERT 성공", rss.rows.length === 1);
+check("번역·요약은 null", rss.rows[0]?.title_ko === null && rss.rows[0]?.summary_ko === null);
+check("key_points는 빈 배열 기본값", JSON.stringify(rss.rows[0]?.key_points) === "[]");
+check("category_id는 null (미분류)", rss.rows[0]?.category_id === null);
+
+// 같은 guid로 다시 수집해도 중복이 쌓이지 않는다
+const again = await db.query(RSS_INSERT, [
+  "user_C", "techcrunch", "g-rss", "https://x/g-rss",
+  "Raw title", "발췌", "Jane Doe", "2026-11-23T01:00:00Z",
+]);
+check("재수집 시 0건 생성", again.rows.length === 0);
+
+// 나중 Claude 단계가 집어갈 작업 큐 — title_ko is null
+const pending = await db.query(
+  `select count(*)::int c from articles where user_id=$1 and title_ko is null`, ["user_C"]);
+check("번역 대기 행을 title_ko is null로 찾을 수 있음", pending.rows[0].c === 1);
 
 console.log(`\n${"=".repeat(46)}\n결과: ${pass} PASS / ${fail} FAIL\n${"=".repeat(46)}`);
 process.exit(fail > 0 ? 1 : 0);

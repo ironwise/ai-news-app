@@ -51,8 +51,9 @@ export const articles = pgTable(
     originalExcerpt: text("original_excerpt"),
     // 피드가 작성자를 주지 않는 경우가 흔하므로 nullable이다.
     author: text("author"),
-    titleKo: text("title_ko").notNull(),
-    summaryKo: text("summary_ko").notNull(),
+    // 번역·요약은 수집 이후의 별도 단계(Claude)에서 채운다 — 수집 직후에는 null이다.
+    titleKo: text("title_ko"),
+    summaryKo: text("summary_ko"),
     keyPoints: jsonb("key_points").$type<string[]>().notNull().default([]),
     // 카테고리를 삭제해도 기사는 남고 '미분류'가 된다.
     categoryId: uuid("category_id").references(() => categories.id, {

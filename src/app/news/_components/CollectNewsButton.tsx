@@ -3,31 +3,32 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import type { FetchNewsResult } from "@/app/api/news/fetch/route";
+import type { CollectNewsResult } from "@/app/api/news/collect/route";
 
 type Status =
   | { kind: "idle" }
   | { kind: "running" }
-  | { kind: "done"; result: FetchNewsResult }
+  | { kind: "done"; result: CollectNewsResult }
   | { kind: "error"; message: string };
 
-function summarize(result: FetchNewsResult): string {
+/** 상태 문구는 서버가 아니라 여기서 조립한다 (라우트는 건수만 돌려준다). */
+function summarize(result: CollectNewsResult): string {
   if (result.created > 0) {
     const parts = [`새 뉴스 ${result.created}건을 가져왔습니다.`];
     if (result.skipped > 0) parts.push(`이미 있던 ${result.skipped}건은 건너뜀.`);
-    if (result.failed > 0) parts.push(`${result.failed}건 실패.`);
     return parts.join(" ");
   }
-  if (result.skipped > 0 && result.failed === 0) {
+  if (result.skipped > 0) {
     return `새로운 뉴스가 없습니다. (${result.skipped}건 모두 이미 수집됨)`;
   }
-  if (result.failed > 0) {
-    return `${result.failed}건 처리에 실패했습니다.`;
+  // 피드에는 기사가 있었지만 전부 기간 밖이었던 경우 — 이유를 알려 준다.
+  if (result.outOfWindow > 0) {
+    return `지난 ${result.windowHours}시간 안에 올라온 기사가 없습니다. (기간 밖 ${result.outOfWindow}건 제외)`;
   }
-  return "가져올 뉴스가 없습니다.";
+  return `지난 ${result.windowHours}시간 안에 올라온 기사가 없습니다.`;
 }
 
-export function FetchNewsButton() {
+export function CollectNewsButton() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -37,9 +38,10 @@ export function FetchNewsButton() {
   async function handleClick() {
     setStatus({ kind: "running" });
     try {
-      const response = await fetch("/api/news/fetch", { method: "POST" });
+      const response = await fetch("/api/news/collect", { method: "POST" });
       const body = await response.json();
 
+      // 피드 일부가 실패하면 502와 함께 건수도 함께 오므로, 건수가 있으면 결과로 본다.
       if (!response.ok && !("fetched" in body)) {
         setStatus({
           kind: "error",
@@ -48,7 +50,7 @@ export function FetchNewsButton() {
         return;
       }
 
-      const result = body as FetchNewsResult;
+      const result = body as CollectNewsResult;
       setStatus({ kind: "done", result });
       startTransition(() => router.refresh());
     } catch (error) {
@@ -66,7 +68,7 @@ export function FetchNewsButton() {
         type="button"
         onClick={handleClick}
         disabled={running}
-        className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60 sm:min-h-0"
       >
         {running && (
           <span
@@ -79,7 +81,7 @@ export function FetchNewsButton() {
 
       {running && (
         <p className="text-xs text-slate-500">
-          RSS를 읽고 Claude가 번역·요약하는 중입니다. 30초 정도 걸립니다.
+          지난 24시간의 RSS를 읽는 중입니다. 몇 초 걸립니다.
         </p>
       )}
 

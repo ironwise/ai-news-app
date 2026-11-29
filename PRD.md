@@ -113,11 +113,12 @@ AI 분야의 주요 소식은 대부분 영어권 매체에서 먼저 나온다.
 |---|---|
 | FR-2.1 | '뉴스 가져오기' 버튼을 누르면 등록된 피드에서 기사를 수집한다 |
 | FR-2.2 | 피드를 **병렬로** 가져오고, 한 피드가 실패해도 나머지는 그대로 진행한다 |
-| FR-2.3 | 피드당 최신 10건을 가져온다 |
+| FR-2.3 | **지난 24시간 안에 발행된 기사만** 가져온다 (지금으로부터 24시간 = 롤링 윈도우). 발행일이 없는 기사는 기간을 확인할 수 없으므로 제외한다. 피드당 30건은 피드가 비정상적으로 길 때의 안전장치일 뿐이다 |
 | FR-2.4 | **이미 수집한 기사는 다시 저장하지 않는다.** 버튼을 여러 번 눌러도 중복이 쌓이지 않는다 |
 | FR-2.5 | 기사 1건 처리가 실패해도 전체 수집은 중단되지 않는다 |
-| FR-2.6 | 수집 결과를 `생성 / 스킵 / 실패` 건수로 알려주고, 실패 사유를 펼쳐 볼 수 있다 |
-| FR-2.7 | 수집 중에는 버튼을 비활성화하고 진행 중임을 명시한다 (수십 초 소요) |
+| FR-2.6 | 수집 결과를 `생성 / 스킵` 건수로 알려주고, 실패 사유를 펼쳐 볼 수 있다. 기간 밖으로 제외한 건수도 알려 준다 — "새 기사 0건"의 이유가 된다 |
+| FR-2.7 | 수집 중에는 버튼을 비활성화하고 진행 중임을 명시한다 |
+| FR-2.8 | 수집은 번역·요약·분류를 기다리지 않는다. 원문·발췌만 저장하고 **번역·요약은 이후 단계(FR-3)가 채운다** |
 
 **수집 대상 피드**
 
@@ -224,9 +225,9 @@ AI 분야의 주요 소식은 대부분 영어권 매체에서 먼저 나온다.
 | `original_title` | `text` NOT NULL | |
 | `original_excerpt` | `text` | HTML 제거 후 최대 1,500자 |
 | `author` | `text` | 원문 작성자. RSS `dc:creator` / Atom `<author><name>`, 최대 200자. 피드가 주지 않으면 null |
-| `title_ko` | `text` NOT NULL | |
-| `summary_ko` | `text` NOT NULL | |
-| `key_points` | `jsonb` NOT NULL | `string[]` |
+| `title_ko` | `text` | 번역 전(수집 직후)에는 null. 이 값이 null인 행이 곧 **번역·요약 대기 큐**다 |
+| `summary_ko` | `text` | 요약 전에는 null. 화면·Notion은 `original_title` / `original_excerpt`로 떨어뜨린다 |
+| `key_points` | `jsonb` NOT NULL | `string[]`. 요약 전에는 빈 배열 |
 | `category_id` | `uuid` FK → `categories.id` | **`ON DELETE SET NULL`** / null = 미분류 |
 | `published_at` | `timestamptz` | |
 | `fetched_at` | `timestamptz` NOT NULL | |
@@ -267,22 +268,24 @@ AI 분야의 주요 소식은 대부분 영어권 매체에서 먼저 나온다.
 
 ## 8. 핵심 플로우
 
-### 8.1 뉴스 수집 (`POST /api/news/fetch`)
+### 8.1 뉴스 수집 (`POST /api/news/collect`)
+
+수집(RSS)과 가공(Claude)은 **분리된 두 단계**다. 버튼은 1단계만 실행한다.
 
 ```
 1. auth() 로 userId 확인 (없으면 401)
-2. 두 피드 병렬 수집 (Promise.allSettled) — 피드당 10건
+2. 두 피드 병렬 수집 (Promise.allSettled) — 발행일이 24시간 이내인 기사만
    └ 한쪽 실패 시 에러 메시지만 모으고 계속 진행
+   └ 기간 밖 / 발행일 없음은 outOfWindow 로 집계
 3. 수집된 guid로 기존 기사 조회 → 이미 있는 건 제외
-4. 사용자 카테고리 로드 (신규 사용자면 기본 6종 시드)
-5. 신규 기사만 Claude 처리 — 동시 4건, 기사당 1회 호출
-   └ 429 / 5xx 는 1회 재시도, 개별 실패는 카운트만 올림
-6. 벌크 저장 (ON CONFLICT DO NOTHING)
-7. { fetched, created, skipped, failed, errors } 반환 → 목록 새로고침
+4. 벌크 저장 (ON CONFLICT DO NOTHING)
+   └ title_ko / summary_ko / key_points / category_id 는 비워 둔다
+5. { fetched, outOfWindow, created, skipped, windowHours, errors } 반환 → 목록 새로고침
 ```
 
-- 실행 시간 상한: 60초 (`maxDuration`)
-- Claude 동시 호출: 4 (레이트 리밋과 전체 소요시간의 절충)
+- 실행 시간 상한: 30초 (`maxDuration`) — Claude 호출이 없어 보통 수 초에 끝난다
+- 2단계(번역·요약·분류)는 `title_ko`가 비어 있는 기사를 찾아 UPDATE 하는 별도
+  라우트가 된다. `src/app/api/news/fetch/route.ts`가 그 원형으로 남아 있다.
 
 ### 8.2 Notion 저장 (`POST /api/notion/save`)
 

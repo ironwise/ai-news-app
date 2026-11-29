@@ -59,6 +59,12 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
 
   const saved = state.kind === "saved";
 
+  // 번역·요약은 수집 이후의 단계에서 채워지므로, 그 전에는 원문으로 떨어뜨린다.
+  // 제목이 원문으로 바뀌면 바로 아래 원문 제목 줄은 같은 내용이 되므로 생략한다.
+  const title = article.titleKo ?? article.originalTitle;
+  const summary = article.summaryKo ?? article.originalExcerpt;
+  const isSummaryExcerpt = article.summaryKo === null;
+
   return (
     <article className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
@@ -75,15 +81,28 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
 
       {/* break-words: 좁은 화면에서 끊기지 않는 긴 영문 토큰이 카드를 넘지 않게 한다 */}
       <h2 className="text-base font-bold leading-snug break-words text-slate-900">
-        {article.titleKo}
+        {title}
       </h2>
-      <p className="mt-1 text-xs leading-relaxed break-words text-slate-400">
-        {article.originalTitle}
-      </p>
+      {article.titleKo !== null && (
+        <p className="mt-1 text-xs leading-relaxed break-words text-slate-400">
+          {article.originalTitle}
+        </p>
+      )}
 
-      <p className="mt-3 text-sm leading-relaxed text-slate-700">
-        {article.summaryKo}
-      </p>
+      {summary ? (
+        // 발췌로 떨어진 경우는 길이가 제각각이라 카드 높이가 튀지 않게 줄 수를 제한한다.
+        <p
+          className={`mt-3 text-sm leading-relaxed text-slate-700 ${
+            isSummaryExcerpt ? "line-clamp-4" : ""
+          }`}
+        >
+          {summary}
+        </p>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-slate-500">
+          요약이 아직 없습니다.
+        </p>
+      )}
 
       {article.keyPoints.length > 0 && (
         <ul className="mt-3 space-y-1.5">

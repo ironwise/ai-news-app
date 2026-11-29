@@ -22,8 +22,9 @@ npm run db:verify    # DB 불변식 검증 — 키 없이 실행 가능
 `lint`·`tsc --noEmit`·`db:verify`** 이고, `db:push`/`db:studio`는 `DATABASE_URL`을,
 `dev`에서 수집까지 돌려보려면 나머지 전부를 요구한다.
 
-`npm run db:verify`는 `scripts/db-verify.mjs`가 **`drizzle/` 안의 첫 `.sql` 파일을 읽어**
-인메모리 Postgres(PGlite)에 올리고 중복 방지·기사 보존·사용자 격리를 검증한다.
+`npm run db:verify`는 `scripts/db-verify.mjs`가 **`drizzle/` 안의 `.sql`을 파일명 순서대로
+전부 읽어** 인메모리 Postgres(PGlite)에 올리고 중복 방지·기사 보존·사용자 격리·
+번역 전 저장을 검증한다.
 `src/db/schema.ts`를 수정하면 `npx drizzle-kit generate`로 SQL을 다시 만들어야
 이 검증이 최신 스키마를 보게 된다.
 
@@ -80,7 +81,7 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
   판별해 한국어 메시지로 바꾼다 (`isUniqueViolation`).
 - 카테고리를 바꾸면 `/categories`와 `/news` **둘 다** `revalidatePath` 한다 — 뉴스 화면의
   탭과 배지가 같은 데이터를 쓴다.
-- API 라우트는 응답 타입을 **export**하고 (`FetchNewsResult`) 클라이언트 컴포넌트가
+- API 라우트는 응답 타입을 **export**하고 (`CollectNewsResult`) 클라이언트 컴포넌트가
   그것을 import해 쓴다. 상태 표시 문구는 서버가 아니라 클라이언트에서 조립한다.
 - 기사처럼 사용자 소유 리소스를 받는 라우트는 `id`만 믿지 말고 `userId`와 함께 조회해
   소유권을 확인한 뒤 진행한다 (`api/notion/save`).
@@ -105,16 +106,27 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
 카테고리를 읽는 페이지는 `listCategories()` 대신 이 함수를 써야 빈 화면이 안 나온다.
 이 상수의 `description`은 분류 프롬프트에 그대로 들어가므로 문구를 가볍게 바꾸지 마라.
 
-### 수집 파이프라인 (`src/app/api/news/fetch/route.ts`)
+### 수집 파이프라인 (`src/app/api/news/collect/route.ts`)
 
-피드 → 중복 제외 → Claude → 벌크 저장. 설계의 핵심은 **부분 실패를 전체 실패로
+**수집(RSS)과 가공(Claude)은 분리된 두 단계다.** 버튼이 호출하는 것은 1단계뿐이다:
+피드 → 기간 필터 → 중복 제외 → 벌크 저장. 설계의 핵심은 **부분 실패를 전체 실패로
 만들지 않는 것**이다 (PRD 9.3).
 
 - 피드는 `Promise.allSettled` 로 병렬 수집, 실패한 피드는 에러 메시지만 모아 계속 진행
-- Claude 호출은 `p-limit`으로 동시 4건 (`CONCURRENCY` 상수). 60초 `maxDuration`과의 절충
-- 429/5xx/연결 오류만 2초 후 **1회** 재시도 (`isRetryableClaudeError`)
-- 기사 1건 실패는 `errors`에 쌓고 `null` 반환 → 건수만 올라가고 나머지는 저장됨
-- 응답은 항상 `{ fetched, created, skipped, failed, errors }`
+- **지난 24시간**(`COLLECT_WINDOW_HOURS`, 롤링 윈도우)에 발행된 기사만 저장한다.
+  발행일이 없는 기사는 기간을 확인할 수 없어 제외하고 `outOfWindow`로 센다
+- `ITEMS_PER_FEED`(30)는 1차 필터가 아니라 **피드가 비정상적으로 길 때의 안전장치**다
+- 저장 시 `title_ko`·`summary_ko`는 비워 둔다 → 이 행들이 2단계의 작업 큐가 된다
+- 응답은 항상 `{ fetched, outOfWindow, created, skipped, windowHours, errors }`
+
+2단계(번역·요약·분류)는 아직 UI에 연결돼 있지 않다. `src/lib/claude.ts`와
+`src/app/api/news/fetch/route.ts`가 그 원형으로 남아 있고, 저장된 기사를 UPDATE하는
+`POST /api/news/analyze` 형태로 재편할 예정이다. **`fetch` 라우트를 다시 UI에 붙이지 마라** —
+수집 버튼은 `collect`만 호출한다.
+
+`title_ko`/`summary_ko`가 null일 수 있으므로, 이 값을 쓰는 곳은 **예외 없이
+원문으로 떨어뜨린다** (`NewsCard`의 `titleKo ?? originalTitle`, `notion.ts`의
+`displayTitle()`/`displaySummary()`). null을 그대로 렌더하거나 Notion에 보내지 마라.
 
 피드 목록은 `src/lib/rss.ts`의 `FEED_SOURCES` 상수다 (UI에서 추가 불가). `guid`는
 `guid → id → link` 순으로 고르고, 발췌는 피드마다 본문 필드 이름이 달라

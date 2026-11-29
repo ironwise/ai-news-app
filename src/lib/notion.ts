@@ -95,6 +95,18 @@ function truncate(text: string): string {
     : text;
 }
 
+/**
+ * 번역·요약은 수집 이후 단계에서 채워지므로, 그 전에 저장해도 깨지지 않게
+ * 원문으로 떨어뜨린다. 제목은 반드시 있고, 요약은 발췌도 없으면 생략한다.
+ */
+function displayTitle(article: Article): string {
+  return article.titleKo ?? article.originalTitle;
+}
+
+function displaySummary(article: Article): string | null {
+  return article.summaryKo ?? article.originalExcerpt;
+}
+
 /** 요청한 이름의 속성이 기대한 타입으로 존재할 때만 true */
 function hasProperty(
   properties: Record<string, { type: string }>,
@@ -120,7 +132,7 @@ function buildProperties(
 
   if (titleKey) {
     result[titleKey] = {
-      title: [{ text: { content: truncate(article.titleKo) } }],
+      title: [{ text: { content: truncate(displayTitle(article)) } }],
     };
   }
 
@@ -150,9 +162,10 @@ function buildProperties(
     };
   }
 
-  if (hasProperty(properties, PROPERTY_NAMES.summary, "rich_text")) {
+  const summary = displaySummary(article);
+  if (summary && hasProperty(properties, PROPERTY_NAMES.summary, "rich_text")) {
     result[PROPERTY_NAMES.summary] = {
-      rich_text: [{ text: { content: truncate(article.summaryKo) } }],
+      rich_text: [{ text: { content: truncate(summary) } }],
     };
   }
 
@@ -160,15 +173,18 @@ function buildProperties(
 }
 
 function buildBlocks(article: Article): BlockObjectRequest[] {
-  const blocks: BlockObjectRequest[] = [
-    {
+  const blocks: BlockObjectRequest[] = [];
+
+  const summary = displaySummary(article);
+  if (summary) {
+    blocks.push({
       object: "block",
       type: "paragraph",
       paragraph: {
-        rich_text: [{ type: "text", text: { content: truncate(article.summaryKo) } }],
+        rich_text: [{ type: "text", text: { content: truncate(summary) } }],
       },
-    },
-  ];
+    });
+  }
 
   if (article.keyPoints.length > 0) {
     blocks.push({

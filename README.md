@@ -95,17 +95,21 @@ npm run dev     # http://localhost:3000
 
 ## 동작 방식
 
-### 수집 파이프라인 (`POST /api/news/fetch`)
+### 수집 파이프라인 (`POST /api/news/collect`)
+
+'뉴스 가져오기' 버튼은 **RSS 수집까지만** 합니다. 번역·요약·분류는 분리된 다음
+단계이며 아직 화면에 연결돼 있지 않습니다.
 
 1. 두 피드를 **병렬로** 가져옵니다 (`Promise.allSettled` — 한쪽이 죽어도 나머지는 진행).
-   피드당 최신 10건.
-2. `(userId, guid)` 유니크 제약으로 **이미 수집한 기사를 걸러냅니다.** 버튼을 여러 번
+2. **지난 24시간**에 발행된 기사만 남깁니다(지금으로부터 24시간). 발행일이 없는 기사는
+   기간을 확인할 수 없어 제외하고, 제외 건수를 결과에 함께 알려 줍니다.
+3. `(userId, guid)` 유니크 제약으로 **이미 수집한 기사를 걸러냅니다.** 버튼을 여러 번
    눌러도 같은 기사가 쌓이지 않습니다.
-3. 신규 기사만 Claude에 보냅니다. 동시 4건(`p-limit`)씩, 기사 1건당 **1회 호출**로
-   번역·요약·분류를 함께 받습니다 (`messages.parse` + Zod 구조화 출력).
-4. Claude가 돌려준 카테고리 이름은 DB의 카테고리와 대조해 id로 바꿉니다. 목록에 없는
-   이름이 오면 '미분류'로 떨어뜨립니다 — 모델 출력을 그대로 신뢰하지 않습니다.
-5. 기사 한 건이 실패해도 전체는 중단되지 않고, 실패 건수와 사유가 UI에 표시됩니다.
+4. 원문 제목·발췌·작성자·발행일을 저장합니다. 한국어 제목·요약은 비어 있고, 카테고리는
+   '미분류'입니다. 카드에는 그동안 원문 제목과 발췌가 표시됩니다.
+
+번역·요약·분류(`src/lib/claude.ts`)는 저장된 기사를 나중에 채우는 별도 라우트로 재편할
+예정입니다. 현재 `src/app/api/news/fetch/route.ts`에 그 원형이 남아 있습니다.
 
 ### 카테고리
 
@@ -136,7 +140,9 @@ src/
     news/page.tsx                   카드 그리드 + 카테고리 필터
     categories/page.tsx             카테고리 관리
     categories/actions.ts           카테고리 CRUD (Server Actions)
-    api/news/fetch/route.ts         수집 파이프라인
+    dashboard/page.tsx              대시보드 (수집 버튼 + 전체 카드)
+    api/news/collect/route.ts       RSS 수집 (지난 24시간)
+    api/news/fetch/route.ts         번역·요약·분류 원형 (UI 미연결)
     api/notion/save/route.ts        Notion 저장
   db/schema.ts                      categories, articles 테이블
   db/queries.ts                     목록 조회, 기본 카테고리 시드

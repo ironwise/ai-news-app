@@ -82,8 +82,11 @@ export type ArticleListItem = {
   source: string;
   url: string;
   originalTitle: string;
-  titleKo: string;
-  summaryKo: string;
+  // 요약이 아직 없을 때 카드가 대신 보여 줄 RSS 발췌
+  originalExcerpt: string | null;
+  // 번역·요약 전(수집 직후)에는 비어 있다 — 카드가 원문으로 떨어뜨린다.
+  titleKo: string | null;
+  summaryKo: string | null;
   keyPoints: string[];
   publishedAt: Date | null;
   notionPageId: string | null;
@@ -111,6 +114,7 @@ export async function listArticles(
       source: articles.source,
       url: articles.url,
       originalTitle: articles.originalTitle,
+      originalExcerpt: articles.originalExcerpt,
       titleKo: articles.titleKo,
       summaryKo: articles.summaryKo,
       keyPoints: articles.keyPoints,

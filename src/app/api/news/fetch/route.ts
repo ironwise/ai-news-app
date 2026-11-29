@@ -14,6 +14,10 @@ import {
 } from "@/lib/claude";
 import { fetchAllFeeds, type FeedItem } from "@/lib/rss";
 
+// NOTE: 수집은 `POST /api/news/collect`(RSS 전용)로 옮겼고 UI는 그쪽만 호출한다.
+// 이 라우트는 번역·요약·분류 단계를 `POST /api/news/analyze`로 재편할 때까지
+// 참고용으로 남겨 둔 것이다 — 저장된 기사(title_ko가 빈 행)를 UPDATE하는 형태가 된다.
+
 // Claude 호출이 기사당 수 초 걸리므로 넉넉하게 잡는다.
 export const maxDuration = 60;
 

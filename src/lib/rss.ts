@@ -24,8 +24,20 @@ export const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
   FEED_SOURCES.map((s) => [s.key, s.label]),
 );
 
-/** 피드당 가져올 최신 기사 수 */
-export const ITEMS_PER_FEED = 10;
+/**
+ * 피드당 가져올 최대 기사 수.
+ * 1차 필터는 수집 기간(24시간)이고 이 값은 피드가 비정상적으로 길 때를 위한
+ * 안전장치다 — 기간 안의 기사가 잘리지 않도록 넉넉하게 둔다.
+ */
+export const ITEMS_PER_FEED = 30;
+
+/** 수집 대상 기간 — '지금으로부터 24시간'(달력상의 어제가 아닌 롤링 윈도우) */
+export const COLLECT_WINDOW_HOURS = 24;
+
+/** 수집 기간의 시작 시각. 라우트가 정책으로 넘겨 쓴다. */
+export function collectWindowStart(hours = COLLECT_WINDOW_HOURS): Date {
+  return new Date(Date.now() - hours * 60 * 60 * 1000);
+}
 
 /** Claude에 넘길 발췌 최대 길이 */
 const MAX_EXCERPT_CHARS = 1500;
@@ -129,7 +141,22 @@ function parseDate(item: RawItem): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-async function fetchFeed(source: FeedSource): Promise<FeedItem[]> {
+/**
+ * 수집 기간 안의 기사인지 판단한다.
+ * 발행일이 없는 기사는 '지난 24시간'임을 확인할 수 없으므로 제외한다
+ * (두 피드 모두 발행일을 항상 준다 — 제외 건수는 호출자에게 알린다).
+ */
+function isWithinWindow(publishedAt: Date | null, since: Date): boolean {
+  return publishedAt !== null && publishedAt.getTime() >= since.getTime();
+}
+
+type FeedFetch = {
+  items: FeedItem[];
+  /** 수집 기간을 벗어나(또는 발행일이 없어) 제외한 기사 수 */
+  outOfWindow: number;
+};
+
+async function fetchFeed(source: FeedSource, since: Date): Promise<FeedFetch> {
   const response = await fetch(source.url, {
     headers: {
       // 기본 UA는 일부 매체에서 차단되므로 일반 브라우저처럼 보이게 한다.
@@ -150,7 +177,7 @@ async function fetchFeed(source: FeedSource): Promise<FeedItem[]> {
   const xml = await response.text();
   const feed = await parser.parseString(xml);
 
-  return (feed.items ?? [])
+  const parsed = (feed.items ?? [])
     .map((item): FeedItem | null => {
       const url = item.link?.trim();
       const title = item.title?.trim();
@@ -167,12 +194,20 @@ async function fetchFeed(source: FeedSource): Promise<FeedItem[]> {
         publishedAt: parseDate(item),
       };
     })
-    .filter((item): item is FeedItem => item !== null)
-    .slice(0, ITEMS_PER_FEED);
+    .filter((item): item is FeedItem => item !== null);
+
+  const recent = parsed.filter((item) => isWithinWindow(item.publishedAt, since));
+
+  return {
+    items: recent.slice(0, ITEMS_PER_FEED),
+    outOfWindow: parsed.length - recent.length,
+  };
 }
 
 export type FeedFetchResult = {
   items: FeedItem[];
+  /** 수집 기간을 벗어나 제외한 기사 수 — "새 기사가 0건"인 이유를 설명한다 */
+  outOfWindow: number;
   /** 가져오지 못한 피드의 사람이 읽을 수 있는 에러 메시지 */
   errors: string[];
 };
@@ -180,16 +215,24 @@ export type FeedFetchResult = {
 /**
  * 모든 피드를 병렬로 가져온다.
  * 한 피드가 실패해도 나머지는 그대로 진행한다.
+ *
+ * @param since 이 시각 이후에 발행된 기사만 가져온다. 기본값은 24시간 전.
  */
-export async function fetchAllFeeds(): Promise<FeedFetchResult> {
-  const results = await Promise.allSettled(FEED_SOURCES.map(fetchFeed));
+export async function fetchAllFeeds(
+  since: Date = collectWindowStart(),
+): Promise<FeedFetchResult> {
+  const results = await Promise.allSettled(
+    FEED_SOURCES.map((source) => fetchFeed(source, since)),
+  );
 
   const items: FeedItem[] = [];
   const errors: string[] = [];
+  let outOfWindow = 0;
 
   results.forEach((result, index) => {
     if (result.status === "fulfilled") {
-      items.push(...result.value);
+      items.push(...result.value.items);
+      outOfWindow += result.value.outOfWindow;
     } else {
       const reason =
         result.reason instanceof Error
@@ -207,5 +250,5 @@ export async function fetchAllFeeds(): Promise<FeedFetchResult> {
     return true;
   });
 
-  return { items: unique, errors };
+  return { items: unique, outOfWindow, errors };
 }
