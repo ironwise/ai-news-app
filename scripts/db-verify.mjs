@@ -143,5 +143,50 @@ const pending = await db.query(
   `select count(*)::int c from articles where user_id=$1 and title_ko is null`, ["user_C"]);
 check("번역 대기 행을 title_ko is null로 찾을 수 있음", pending.rows[0].c === 1);
 
+// --- 7. 가공(번역·요약·분류) 단계의 작업 큐 ---
+console.log("");
+console.log("[7] 가공 큐 — 재시도 상한과 결과 UPDATE");
+const MAX_ATTEMPTS = 2;
+const PENDING = `select id from articles
+  where user_id=$1 and title_ko is null and analysis_attempts < ${MAX_ATTEMPTS}`;
+const pendingId = (await db.query(PENDING, ["user_C"])).rows[0].id;
+check("새 컬럼 기본값: 시도 0회",
+  (await db.query(`select analysis_attempts a from articles where id=$1`, [pendingId]))
+    .rows[0].a === 0);
+
+// 성공 → 큐에서 빠진다
+const catC = (await db.query(
+  `insert into categories (user_id,name) values ('user_C','모델/연구') returning id`)).rows[0].id;
+await db.query(
+  `update articles set title_ko=$1, summary_ko=$2, key_points=$3, category_id=$4, analysis_error=null
+   where id=$5 and user_id=$6`,
+  ["한국어 제목", "한국어 요약", JSON.stringify(["p1","p2"]), catC, pendingId, "user_C"]);
+check("가공 결과 UPDATE 후 큐에서 빠짐",
+  (await db.query(PENDING, ["user_C"])).rows.length === 0);
+
+// 소유권 조건: 남의 기사는 가공되지 않는다
+const otherArticle = (await db.query(
+  `select id from articles where user_id='user_B' limit 1`)).rows[0].id;
+const crossUpdate = await db.query(
+  `update articles set title_ko='탈취' where id=$1 and user_id=$2 returning id`,
+  [otherArticle, "user_C"]);
+check("다른 사용자의 기사 가공 차단", crossUpdate.rows.length === 0);
+
+// 실패 → 시도 횟수가 상한에 닿으면 큐에서 빠진다 (영원한 재시도 방지)
+const failing = (await db.query(
+  `insert into articles (user_id,source,guid,url,original_title)
+   values ('user_C','theverge','g-fail','https://x/g-fail','Broken') returning id`)).rows[0].id;
+const FAILED = `update articles
+  set analysis_attempts = analysis_attempts + 1, analysis_error=$1
+  where id=$2 and user_id=$3`;
+const FAIL_MSG = "Claude API 호출 한도에 걸렸습니다.";
+await db.query(FAILED, [FAIL_MSG, failing, "user_C"]);
+check("1회 실패 후에도 큐에 남음", (await db.query(PENDING, ["user_C"])).rows.length === 1);
+await db.query(FAILED, [FAIL_MSG, failing, "user_C"]);
+check("상한 도달 후 큐에서 빠짐", (await db.query(PENDING, ["user_C"])).rows.length === 0);
+check("실패 이유가 남아 카드에 표시 가능",
+  (await db.query(`select analysis_error e from articles where id=$1`, [failing]))
+    .rows[0].e === FAIL_MSG);
+
 console.log(`\n${"=".repeat(46)}\n결과: ${pass} PASS / ${fail} FAIL\n${"=".repeat(46)}`);
 process.exit(fail > 0 ? 1 : 0);

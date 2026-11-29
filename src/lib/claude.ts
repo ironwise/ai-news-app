@@ -3,7 +3,6 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
 import type { Category } from "@/db/schema";
-import type { FeedItem } from "./rss";
 
 /** 어느 카테고리에도 해당하지 않을 때 Claude가 돌려주는 값 */
 export const UNCATEGORIZED = "미분류";
@@ -28,6 +27,16 @@ const ArticleAnalysis = z.object({
 });
 
 export type ArticleAnalysis = z.infer<typeof ArticleAnalysis>;
+
+/**
+ * 분석에 필요한 최소 정보. 피드에서 막 읽은 `FeedItem`도, DB에 저장된 기사 행도
+ * 이 모양을 만족하므로 두 경로가 같은 함수를 쓴다.
+ */
+export type AnalyzableArticle = {
+  source: string;
+  title: string;
+  excerpt: string | null;
+};
 
 let client: Anthropic | null = null;
 
@@ -76,7 +85,7 @@ ${categoryList}
  * 번역/요약/분류를 한 번의 호출로 처리해 호출 수를 줄이고 요약과 분류의 맥락을 일치시킨다.
  */
 export async function analyzeArticle(
-  item: FeedItem,
+  item: AnalyzableArticle,
   categories: Category[],
 ): Promise<ArticleAnalysis> {
   const response = await getClient().messages.parse({

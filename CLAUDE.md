@@ -24,7 +24,7 @@ npm run db:verify    # DB 불변식 검증 — 키 없이 실행 가능
 
 `npm run db:verify`는 `scripts/db-verify.mjs`가 **`drizzle/` 안의 `.sql`을 파일명 순서대로
 전부 읽어** 인메모리 Postgres(PGlite)에 올리고 중복 방지·기사 보존·사용자 격리·
-번역 전 저장을 검증한다.
+번역 전 저장·가공 큐(재시도 상한)를 검증한다.
 `src/db/schema.ts`를 수정하면 `npx drizzle-kit generate`로 SQL을 다시 만들어야
 이 검증이 최신 스키마를 보게 된다.
 
@@ -112,11 +112,15 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
 카테고리를 읽는 페이지는 `listCategories()` 대신 이 함수를 써야 빈 화면이 안 나온다.
 이 상수의 `description`은 분류 프롬프트에 그대로 들어가므로 문구를 가볍게 바꾸지 마라.
 
-### 수집 파이프라인 (`src/app/api/news/collect/route.ts`)
+### 수집 파이프라인 — 두 단계
 
-**수집(RSS)과 가공(Claude)은 분리된 두 단계다.** 버튼이 호출하는 것은 1단계뿐이다:
-피드 → 기간 필터 → 중복 제외 → 벌크 저장. 설계의 핵심은 **부분 실패를 전체 실패로
-만들지 않는 것**이다 (PRD 9.3).
+**수집(RSS)과 가공(Claude)은 분리된 두 라우트다.** 버튼(`CollectNewsButton`)이
+`collect`를 한 번, 그다음 `analyze`를 **큐가 빌 때까지 반복** 호출한다.
+설계의 핵심은 **부분 실패를 전체 실패로 만들지 않는 것**이다 (PRD 9.3).
+
+#### 1단계 — 수집 (`src/app/api/news/collect/route.ts`)
+
+피드 → 기간 필터 → 중복 제외 → 벌크 저장.
 
 - 피드는 `Promise.allSettled` 로 병렬 수집, 실패한 피드는 에러 메시지만 모아 계속 진행
 - **지난 24시간**(`COLLECT_WINDOW_HOURS`, 롤링 윈도우)에 발행된 기사만 저장한다.
@@ -125,14 +129,30 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
 - 저장 시 `title_ko`·`summary_ko`는 비워 둔다 → 이 행들이 2단계의 작업 큐가 된다
 - 응답은 항상 `{ fetched, outOfWindow, created, skipped, windowHours, errors }`
 
-2단계(번역·요약·분류)는 아직 UI에 연결돼 있지 않다. `src/lib/claude.ts`와
-`src/app/api/news/fetch/route.ts`가 그 원형으로 남아 있고, 저장된 기사를 UPDATE하는
-`POST /api/news/analyze` 형태로 재편할 예정이다. **`fetch` 라우트를 다시 UI에 붙이지 마라** —
-수집 버튼은 `collect`만 호출한다.
+#### 2단계 — 가공 (`src/app/api/news/analyze/route.ts`)
+
+저장된 기사를 Claude로 번역·요약·분류해 **UPDATE**한다. 이 라우트는
+**한 배치(`BATCH_SIZE` 8건)만 처리하고 끝낸다** — 전부 처리하려 들면 20건이
+`maxDuration`을 넘기고, 넘기는 순간 그 요청의 작업이 통째로 사라진다.
+
+- 큐 조건은 `src/db/queries.ts`의 `pendingCondition()` 한 곳에 있다:
+  `title_ko IS NULL AND analysis_attempts < MAX_ANALYSIS_ATTEMPTS`.
+  이 조건을 쓰는 `listPendingArticles()`와 `countPendingArticles()`가 어긋나지 않게
+  거기만 고쳐라
+- 결과는 **건별로** `saveAnalysis()` / `markAnalysisFailed()`로 저장한다.
+  전체를 트랜잭션으로 묶지 마라 — 한 건의 실패가 나머지 7건의 결과를 되돌린다
+- 실패는 `analysis_attempts`를 올리고 이유를 `analysis_error`에 남긴다. 상한에 닿으면
+  큐에서 빠지므로 **발췌가 깨진 기사에 유료 호출이 무한 반복되지 않는다**
+- 응답은 `{ picked, analyzed, failed, remaining, errors }`. **`remaining`이 루프의
+  종료 조건**이므로 처리 후에 다시 센 값이어야 한다
+- 클라이언트는 매 배치 뒤 `router.refresh()` 해서 카드가 차례로 한국어로 바뀌게 한다
 
 `title_ko`/`summary_ko`가 null일 수 있으므로, 이 값을 쓰는 곳은 **예외 없이
 원문으로 떨어뜨린다** (`NewsCard`의 `titleKo ?? originalTitle`, `notion.ts`의
 `displayTitle()`/`displaySummary()`). null을 그대로 렌더하거나 Notion에 보내지 마라.
+원문으로 떨어진 카드는 이유를 함께 보여 준다 — `analysis_error`가 없으면 '번역 대기',
+있으면 '번역 실패' + 한국어 이유. 둘을 구분하지 않으면 사용자는 번역이 영원히 오지
+않는다는 것을 알 수 없다.
 
 피드 목록은 `src/lib/rss.ts`의 `FEED_SOURCES` 상수다 (UI에서 추가 불가). `guid`는
 `guid → id → link` 순으로 고르고, 발췌는 피드마다 본문 필드 이름이 달라

@@ -15,6 +15,13 @@
       "when": 1795381471936,
       "tag": "0001_wealthy_fixer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795948849950,
+      "tag": "0002_flawless_mac_gargan",
+      "breakpoints": true
     }
   ]
 }

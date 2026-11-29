@@ -55,6 +55,10 @@ export const articles = pgTable(
     titleKo: text("title_ko"),
     summaryKo: text("summary_ko"),
     keyPoints: jsonb("key_points").$type<string[]>().notNull().default([]),
+    // 가공 단계가 몇 번 시도했는지. 발췌가 깨진 기사를 영원히 재시도하지 않기 위한
+    // 상한이고, 마지막 실패 이유는 카드에 한국어로 보여 준다.
+    analysisAttempts: integer("analysis_attempts").notNull().default(0),
+    analysisError: text("analysis_error"),
     // 카테고리를 삭제해도 기사는 남고 '미분류'가 된다.
     categoryId: uuid("category_id").references(() => categories.id, {
       onDelete: "set null",

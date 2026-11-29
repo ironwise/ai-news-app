@@ -65,6 +65,11 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
   const summary = article.summaryKo ?? article.originalExcerpt;
   const isSummaryExcerpt = article.summaryKo === null;
 
+  // 가공 전·실패를 구분해 알려 준다 — 원문으로 떨어진 카드의 이유가 보이지 않으면
+  // 사용자는 번역이 영원히 안 오는 것인지 알 수 없다.
+  const awaitingAnalysis = article.titleKo === null;
+  const analysisFailed = awaitingAnalysis && article.analysisError !== null;
+
   return (
     <article className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
@@ -77,6 +82,15 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
           {article.categoryName ?? "미분류"}
         </span>
         <span className="text-slate-400">{formatDate(article.publishedAt)}</span>
+        {awaitingAnalysis && (
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ring-1 ${badgeClass(
+              analysisFailed ? "rose" : "slate",
+            )}`}
+          >
+            {analysisFailed ? "번역 실패" : "번역 대기"}
+          </span>
+        )}
       </div>
 
       {/* break-words: 좁은 화면에서 끊기지 않는 긴 영문 토큰이 카드를 넘지 않게 한다 */}
@@ -101,6 +115,12 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       ) : (
         <p className="mt-3 text-sm leading-relaxed text-slate-500">
           요약이 아직 없습니다.
+        </p>
+      )}
+
+      {analysisFailed && (
+        <p className="mt-2 text-xs leading-relaxed text-rose-600">
+          번역·요약 실패: {article.analysisError}
         </p>
       )}
 

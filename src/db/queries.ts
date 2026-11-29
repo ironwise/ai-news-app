@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 
 import { db } from "./index";
 import { articles, categories, type Category } from "./schema";
@@ -88,6 +88,8 @@ export type ArticleListItem = {
   titleKo: string | null;
   summaryKo: string | null;
   keyPoints: string[];
+  // 가공이 실패해 번역이 비어 있는 이유 (성공·대기 중이면 null)
+  analysisError: string | null;
   publishedAt: Date | null;
   notionPageId: string | null;
   notionPageUrl: string | null;
@@ -122,6 +124,7 @@ export async function listArticles(
       titleKo: articles.titleKo,
       summaryKo: articles.summaryKo,
       keyPoints: articles.keyPoints,
+      analysisError: articles.analysisError,
       publishedAt: articles.publishedAt,
       notionPageId: articles.notionPageId,
       notionPageUrl: articles.notionPageUrl,
@@ -182,4 +185,101 @@ export async function countArticlesByCategory(userId: string) {
   }
 
   return { byCategory, uncategorized, total };
+}
+
+/**
+ * 가공(번역·요약·분류)을 몇 번까지 시도할지. 발췌가 깨진 기사를 버튼을 누를 때마다
+ * 영원히 재호출하지 않기 위한 상한이다 — Claude 호출은 유료다.
+ */
+export const MAX_ANALYSIS_ATTEMPTS = 2;
+
+/** 2단계의 작업 큐 조건: 아직 번역이 없고 재시도 상한에 걸리지 않은 기사 */
+function pendingCondition(userId: string) {
+  return and(
+    eq(articles.userId, userId),
+    isNull(articles.titleKo),
+    lt(articles.analysisAttempts, MAX_ANALYSIS_ATTEMPTS),
+  );
+}
+
+/** 가공 단계가 Claude에 넘길 최소 정보 */
+export type PendingArticle = {
+  id: string;
+  source: string;
+  title: string;
+  excerpt: string | null;
+};
+
+/**
+ * 번역·요약·분류를 기다리는 기사를 최신순으로 가져온다.
+ * 한 번에 다 처리하지 않고 배치로 끊어 가져오므로 `limit`이 필수다.
+ */
+export async function listPendingArticles(
+  userId: string,
+  limit: number,
+): Promise<PendingArticle[]> {
+  return db
+    .select({
+      id: articles.id,
+      source: articles.source,
+      title: articles.originalTitle,
+      excerpt: articles.originalExcerpt,
+    })
+    .from(articles)
+    .where(pendingCondition(userId))
+    .orderBy(
+      sql`${articles.publishedAt} desc nulls last`,
+      desc(articles.fetchedAt),
+    )
+    .limit(limit);
+}
+
+/** 큐에 남은 건수 — 버튼이 진행률과 남은 배치 여부를 판단하는 데 쓴다. */
+export async function countPendingArticles(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(articles)
+    .where(pendingCondition(userId));
+
+  return row?.count ?? 0;
+}
+
+export type ArticleAnalysisUpdate = {
+  titleKo: string;
+  summaryKo: string;
+  keyPoints: string[];
+  categoryId: string | null;
+};
+
+/**
+ * 가공 결과를 기사 행에 쓴다. 건별로 커밋해 한 건의 실패가 나머지를 되돌리지 않게 한다.
+ * `userId` 조건으로 남의 기사를 쓰지 못하게 막는다.
+ */
+export async function saveAnalysis(
+  userId: string,
+  articleId: string,
+  analysis: ArticleAnalysisUpdate,
+): Promise<void> {
+  await db
+    .update(articles)
+    .set({ ...analysis, analysisError: null })
+    .where(and(eq(articles.id, articleId), eq(articles.userId, userId)));
+}
+
+/**
+ * 가공 실패를 기록한다. 시도 횟수를 올려 상한에 닿으면 큐에서 빠지고,
+ * 이유는 카드에 그대로 보여 준다.
+ */
+export async function markAnalysisFailed(
+  userId: string,
+  articleId: string,
+  message: string,
+): Promise<void> {
+  await db
+    .update(articles)
+    .set({
+      analysisAttempts: sql`${articles.analysisAttempts} + 1`,
+      analysisError: message,
+    })
+    .where(and(eq(articles.id, articleId), eq(articles.userId, userId)));
 }
