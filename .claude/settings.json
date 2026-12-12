@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | tr -d '\\r' | { read -r f; case \"$f\" in *.js|*.jsx|*.ts|*.tsx) npx prettier --write \"$f\" ;; esac; } 2>/dev/null || true",
+            "timeout": 30,
+            "statusMessage": "Prettier 실행 중..."
+          }
+        ]
+      }
+    ]
+  }
+}
