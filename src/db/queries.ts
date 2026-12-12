@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, lt, or, sql } from "drizzle-orm";
 
 import { db } from "./index";
 import { articles, categories, type Category } from "./schema";
@@ -106,12 +106,57 @@ function categoryCondition(categoryFilter?: string) {
     : eq(articles.categoryId, categoryFilter);
 }
 
+/**
+ * LIKE 와일드카드를 사용자 입력 그대로 쓰면 '%'나 '_'가 임의 일치가 된다 —
+ * Postgres의 기본 이스케이프 문자(`\`)로 막는다.
+ */
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * 키워드 검색 조건. 한국어 제목·요약과 **원문 제목·발췌를 함께** 본다 —
+ * 번역이 아직 없거나 실패한 기사도 원문으로는 찾혀야 하기 때문이다
+ * (카드가 원문으로 떨어지는 것과 같은 이유).
+ * 핵심 포인트는 요약에서 뽑은 문장이라 따로 넣지 않는다.
+ * 검색어가 없으면 조건을 걸지 않는다(= 전체).
+ */
+function searchCondition(keyword?: string) {
+  if (!keyword) return undefined;
+
+  const pattern = `%${escapeLikePattern(keyword)}%`;
+  return or(
+    ilike(articles.titleKo, pattern),
+    ilike(articles.summaryKo, pattern),
+    ilike(articles.originalTitle, pattern),
+    ilike(articles.originalExcerpt, pattern),
+  );
+}
+
+/**
+ * 목록·건수 함수가 공유하는 필터. 주지 않은 항목은 조건을 걸지 않는다(= 전체).
+ * 필터 의미가 어긋나지 않도록 조건은 `articleFilterCondition()` 한 곳에서만 만든다.
+ */
+export type ArticleFilter = {
+  /** undefined = 전체, "uncategorized" = 미분류, 그 외 = 카테고리 id */
+  category?: string;
+  /** 정규화된 검색어 (`normalizeSearchKeyword`) — undefined면 검색하지 않음 */
+  keyword?: string;
+};
+
+function articleFilterCondition(filter: ArticleFilter = {}) {
+  return and(
+    categoryCondition(filter.category),
+    searchCondition(filter.keyword),
+  );
+}
+
 /** 페이지네이션 구간. 주면 그만큼만 가져온다 (주지 않으면 전체). */
 export type ArticleSlice = { limit: number; offset: number };
 
 export async function listArticles(
   userId: string,
-  categoryFilter?: string,
+  filter?: ArticleFilter,
   slice?: ArticleSlice,
 ): Promise<ArticleListItem[]> {
   const query = db
@@ -134,7 +179,7 @@ export async function listArticles(
     })
     .from(articles)
     .leftJoin(categories, eq(articles.categoryId, categories.id))
-    .where(and(eq(articles.userId, userId), categoryCondition(categoryFilter)))
+    .where(and(eq(articles.userId, userId), articleFilterCondition(filter)))
     .orderBy(
       sql`${articles.publishedAt} desc nulls last`,
       desc(articles.fetchedAt),
@@ -145,30 +190,37 @@ export async function listArticles(
 }
 
 /**
- * 페이지네이션용 전체 건수. `categoryFilter`의 의미는 `listArticles`와 같다.
+ * 페이지네이션용 전체 건수. `filter`의 의미는 `listArticles`와 같다.
  * 마지막 페이지 번호를 알아야 하므로 목록과 별개로 센다.
  */
 export async function countArticles(
   userId: string,
-  categoryFilter?: string,
+  filter?: ArticleFilter,
 ): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(articles)
-    .where(and(eq(articles.userId, userId), categoryCondition(categoryFilter)));
+    .where(and(eq(articles.userId, userId), articleFilterCondition(filter)));
 
   return row?.count ?? 0;
 }
 
-/** 카테고리 탭에 표시할 기사 수 — 카테고리별 + 미분류 */
-export async function countArticlesByCategory(userId: string) {
+/**
+ * 카테고리 탭에 표시할 기사 수 — 카테고리별 + 미분류.
+ * `keyword`를 주면 검색 결과 안에서 센다 — 탭의 건수와 화면에 보이는 목록이
+ * 어긋나지 않게 하기 위함이다 (카테고리 조건은 탭마다 다르므로 받지 않는다).
+ */
+export async function countArticlesByCategory(
+  userId: string,
+  keyword?: string,
+) {
   const rows = await db
     .select({
       categoryId: articles.categoryId,
       count: sql<number>`count(*)::int`,
     })
     .from(articles)
-    .where(eq(articles.userId, userId))
+    .where(and(eq(articles.userId, userId), searchCondition(keyword)))
     .groupBy(articles.categoryId);
 
   const byCategory = new Map<string, number>();

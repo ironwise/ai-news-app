@@ -1,16 +1,18 @@
 import Link from "next/link";
 
+import { newsHref, type NewsFilterParams } from "@/lib/news-filter";
+
 type Props = {
   page: number;
   totalPages: number;
   /** 페이지 번호를 붙일 경로 — 예: "/dashboard" */
   basePath: string;
+  /**
+   * 페이지를 넘겨도 유지해야 하는 필터(검색어 등).
+   * 2페이지로 갔더니 검색이 풀리는 일이 없도록 모든 링크에 함께 싣는다.
+   */
+  filter?: Omit<NewsFilterParams, "page">;
 };
-
-/** 1페이지는 쿼리 없이 깨끗한 주소를 쓴다. */
-function hrefFor(basePath: string, page: number): string {
-  return page === 1 ? basePath : `${basePath}?page=${page}`;
-}
 
 /** 현재 페이지 기준 앞뒤로 함께 보여줄 번호 수 */
 const SIBLING_COUNT = 2;
@@ -68,8 +70,12 @@ function Step({
   );
 }
 
-export function Pagination({ page, totalPages, basePath }: Props) {
+export function Pagination({ page, totalPages, basePath, filter }: Props) {
   if (totalPages <= 1) return null;
+
+  // 1페이지는 쿼리에서 빠진다 (newsHref) — 같은 화면에 주소가 두 개 생기지 않게.
+  const hrefFor = (target: number) =>
+    newsHref(basePath, { ...filter, page: target });
 
   return (
     <nav
@@ -77,9 +83,9 @@ export function Pagination({ page, totalPages, basePath }: Props) {
       className="mt-8 flex flex-wrap items-center justify-center gap-2"
     >
       {/* '처음'·'끝'도 1페이지·마지막 페이지에서는 갈 곳이 없으므로 같이 비활성이다. */}
-      <Step href={hrefFor(basePath, 1)} label="처음" enabled={page > 1} />
+      <Step href={hrefFor(1)} label="처음" enabled={page > 1} />
       <Step
-        href={hrefFor(basePath, page - 1)}
+        href={hrefFor(page - 1)}
         label="이전"
         enabled={page > 1}
       />
@@ -96,7 +102,7 @@ export function Pagination({ page, totalPages, basePath }: Props) {
         ) : (
           <Link
             key={item}
-            href={hrefFor(basePath, item)}
+            href={hrefFor(item)}
             aria-label={`${item}페이지`}
             aria-current={item === page ? "page" : undefined}
             className={`${NUMBER_BASE} ${
@@ -111,12 +117,12 @@ export function Pagination({ page, totalPages, basePath }: Props) {
       )}
 
       <Step
-        href={hrefFor(basePath, page + 1)}
+        href={hrefFor(page + 1)}
         label="다음"
         enabled={page < totalPages}
       />
       <Step
-        href={hrefFor(basePath, totalPages)}
+        href={hrefFor(totalPages)}
         label="끝"
         enabled={page < totalPages}
       />

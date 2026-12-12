@@ -88,6 +88,25 @@ Claude API(번역·요약·분류) · Notion API(아카이빙). 각 외부 서�
 라우트는 쓰이지 않아 보이지만 지우지 마라** — 이메일 인증 링크·소셜 콜백·비밀번호
 재설정처럼 Clerk이 전체 페이지로 돌려보내는 흐름의 착지점이다.
 
+### 목록 화면의 필터 상태 — 주소에만 둔다
+
+목록 화면의 필터는 카테고리(`?category=`, `/news`) · 키워드 검색(`?q=`, 양쪽) ·
+페이지(`?page=`, `/dashboard`) 셋이고, **클라이언트 state로 들고 있지 않는다** —
+새로고침·뒤로 가기·북마크가 그대로 동작해야 한다. 읽기(`normalizeSearchKeyword()`)와
+쓰기(`newsHref(basePath, { category, keyword, page })`)는 `src/lib/news-filter.ts`에
+모여 있으니 **링크를 직접 문자열로 조립하지 마라.** 한 값을 바꿔도 나머지가 유지되는
+것이 이 모듈의 존재 이유다 — 탭을 옮겨도 검색어가 남고, 페이지를 넘겨도 검색이
+풀리지 않는다 (`CategoryTabs` · `Pagination`이 모두 이 함수를 쓴다).
+
+빈 값과 **1페이지는 쿼리에서 뺀다.** 그래서 필터를 바꾸는 링크는 `page`를 그냥
+생략하면 1페이지로 돌아간다 — 검색 결과가 2페이지밖에 없는데 `?page=5`가 남아
+빈 화면이 되는 일을 막는 장치다.
+
+검색창(`NewsSearch`)만 **입력 중인 글자**를 로컬 state로 들고, 제출(Enter · '검색')
+시점에 `router.push`로 주소에 확정한다. `basePath`를 받아 두 화면이 같은 컴포넌트를
+쓴다. 이 모듈은 클라이언트 컴포넌트도 import하므로 DB에 의존하지 않는 순수 모듈로
+유지한다.
+
 ### 쓰기 경로 — Server Action인가 API 라우트인가
 
 DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), 외부 API를
@@ -118,10 +137,18 @@ DB만 만지는 쓰기는 **Server Action**(`src/app/categories/actions.ts`), �
 `categoryId === null` 이 '미분류'다. 별도 레코드가 없으므로 목록 쿼리는 `leftJoin`,
 필터 값은 문자열 `"uncategorized"`로 표현된다 (`src/db/queries.ts`).
 
-`listArticles(userId, categoryFilter?, slice?)`의 세 번째 인자가 페이지네이션 구간이다
+목록 필터는 `ArticleFilter = { category?, keyword? }` 하나로 받고, 조건은
+**`articleFilterCondition()` 한 곳에서만** 만든다 (`categoryCondition()` +
+`searchCondition()`). `listArticles`·`countArticles`가 이 함수를 공유하니 필터
+의미가 어긋나지 않게 거기만 고쳐라. 키워드는 `title_ko`·`summary_ko`뿐 아니라
+**원문 제목·발췌까지 `ilike`로 본다** — 번역이 아직 없는 기사도 찾혀야 한다.
+사용자 입력은 `escapeLikePattern()`을 거치므로 `%`·`_`가 와일드카드가 되지 않는다.
+탭 건수(`countArticlesByCategory(userId, keyword?)`)도 같은 검색 범위에서 세야
+탭 숫자와 보이는 목록이 어긋나지 않는다.
+
+`listArticles(userId, filter?, slice?)`의 세 번째 인자가 페이지네이션 구간이다
 (주지 않으면 전체). 마지막 페이지를 알아야 범위 밖 `?page=`를 되돌릴 수 있으므로
-**건수는 `countArticles()`로 따로 센다.** 두 함수는 같은 `categoryCondition()`을 쓰니
-필터 의미가 어긋나지 않게 거기만 고쳐라. 현재 페이지를 나눈 화면은 `/dashboard`
+**건수는 `countArticles()`로 따로 센다.** 현재 페이지를 나눈 화면은 `/dashboard`
 (9장)뿐이고 `/news`는 전체를 한 번에 보여 준다.
 
 신규 사용자의 기본 카테고리 6개는 마이그레이션이 아니라 **첫 페이지 조회 때
@@ -230,5 +257,9 @@ UI에서는 이 맵을 직접 읽지 말고 `badgeClass()` / `dotClass()`만 호
 
 다음은 누락이 아니라 v1에서 제외한 결정이다. 요청받지 않았다면 추가하지 마라.
 원문 페이지 크롤링(RSS 발췌만 사용) · 자동 주기 수집(cron) · 피드 소스 관리 UI ·
-기사 검색/북마크/읽음 표시 · 카테고리 변경 시 기존 기사 재분류.
+기사 북마크/읽음 표시 · 카테고리 변경 시 기존 기사 재분류.
 우선순위는 PRD 11장 로드맵에 있다.
+
+키워드 검색은 `/news`와 `/dashboard` **양쪽에 추가되어 범위 안**이다
+(`?q=`, `src/lib/news-filter.ts`). 카테고리 탭은 `/news`에만, 페이지네이션은
+`/dashboard`에만 있다 — 이 차이는 의도된 것이다.

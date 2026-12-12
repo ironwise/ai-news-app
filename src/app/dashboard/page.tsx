@@ -4,9 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { countArticles, listArticles } from "@/db/queries";
+import { normalizeSearchKeyword } from "@/lib/news-filter";
 import { signInPathFor } from "@/lib/redirect-url";
 import { CollectNewsButton } from "@/app/news/_components/CollectNewsButton";
 import { NewsCard } from "@/app/news/_components/NewsCard";
+import { NewsSearch } from "@/app/news/_components/NewsSearch";
 import { Pagination } from "./_components/Pagination";
 
 // 로그인 사용자별로 내용이 달라지는 페이지 — 프리렌더 대상이 아니다.
@@ -16,7 +18,11 @@ export const instant = false;
 const PAGE_SIZE = 9;
 
 type DashboardPageProps = {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    /** 키워드 검색어 */
+    q?: string | string[];
+  }>;
 };
 
 export default async function DashboardPage({
@@ -28,13 +34,15 @@ export default async function DashboardPage({
     redirect(signInPathFor("/dashboard"));
   }
 
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, q } = await searchParams;
   const requestedPage = Number(
     Array.isArray(pageParam) ? pageParam[0] : pageParam,
   );
+  const keyword = normalizeSearchKeyword(q);
 
   // 마지막 페이지를 알아야 범위를 벗어난 ?page=를 되돌릴 수 있다.
-  const total = await countArticles(userId);
+  // 검색 중이면 검색 결과를 기준으로 센다 — 페이지 수가 결과에 맞아야 한다.
+  const total = await countArticles(userId, { keyword });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // 숫자가 아니거나 범위를 벗어난 값은 빈 화면 대신 가장 가까운 페이지로 떨어뜨린다
@@ -43,24 +51,32 @@ export default async function DashboardPage({
     ? Math.min(Math.max(requestedPage, 1), totalPages)
     : 1;
 
-  // 필터 없이 전체를 가져온다. 카테고리 이름·색은 listArticles의 leftJoin으로
-  // 함께 오고, 정렬은 published_at desc(없으면 fetched_at desc)다.
-  const articles = await listArticles(userId, undefined, {
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
-  });
+  // 카테고리 필터는 쓰지 않는다 (그 화면은 /news다). 카테고리 이름·색은
+  // listArticles의 leftJoin으로 함께 오고, 정렬은 published_at desc
+  // (없으면 fetched_at desc)다.
+  const articles = await listArticles(
+    userId,
+    { keyword },
+    { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+  );
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
+          {/* 검색 중에는 건수가 '보유 전체'가 아니라 '검색 결과'다 — 같은 문구를
+              쓰면 수집한 기사가 줄어든 것처럼 읽히므로 주어를 바꾼다. */}
           <p className="mt-1 text-sm text-slate-500">
-            {total === 0
-              ? "수집한 AI 뉴스를 최신순으로 모아 봅니다."
-              : totalPages > 1
-                ? `수집한 AI 뉴스 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
-                : `수집한 AI 뉴스 ${total}건을 최신순으로 모아 봅니다.`}
+            {keyword
+              ? totalPages > 1
+                ? `'${keyword}' 검색 결과 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
+                : `'${keyword}' 검색 결과 ${total}건입니다.`
+              : total === 0
+                ? "수집한 AI 뉴스를 최신순으로 모아 봅니다."
+                : totalPages > 1
+                  ? `수집한 AI 뉴스 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
+                  : `수집한 AI 뉴스 ${total}건을 최신순으로 모아 봅니다.`}
           </p>
         </div>
         <div className="flex items-start gap-4">
@@ -87,15 +103,39 @@ export default async function DashboardPage({
         </div>
       </header>
 
+      {/* 건수는 헤더가 이미 말하므로 resultCount를 주지 않는다 (상태 줄은 검색어와
+          '검색 해제'만 보여 준다). key로 적용된 검색어가 바뀔 때 입력창을 다시 만든다. */}
+      <div className="mb-6">
+        <NewsSearch
+          key={keyword ?? ""}
+          basePath="/dashboard"
+          keyword={keyword}
+        />
+      </div>
+
       {total === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <p className="text-sm text-slate-600">
-            아직 수집된 뉴스가 없습니다. 위의 &apos;뉴스 가져오기&apos;를 눌러보세요.
-          </p>
-          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
-            TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 기사를 모읍니다.
-            몇 초 걸립니다.
-          </p>
+          {/* '아예 없음'과 '검색 결과 없음'은 다른 문구다 (/news와 같은 태도). */}
+          {keyword ? (
+            <>
+              <p className="text-sm text-slate-600">
+                &apos;{keyword}&apos;에 해당하는 뉴스가 없습니다.
+              </p>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
+                제목과 요약에서 키워드를 찾습니다. 다른 키워드로 검색해 보세요.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-slate-600">
+                아직 수집된 뉴스가 없습니다. 위의 &apos;뉴스 가져오기&apos;를 눌러보세요.
+              </p>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
+                TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 기사를 모읍니다.
+                몇 초 걸립니다.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>
@@ -104,7 +144,13 @@ export default async function DashboardPage({
               <NewsCard key={article.id} article={article} />
             ))}
           </div>
-          <Pagination page={page} totalPages={totalPages} basePath="/dashboard" />
+          {/* 페이지를 넘겨도 검색어가 풀리지 않도록 필터를 함께 넘긴다. */}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            basePath="/dashboard"
+            filter={{ keyword }}
+          />
         </>
       )}
     </main>

@@ -3,10 +3,12 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { normalizeSearchKeyword } from "@/lib/news-filter";
 import { signInPathFor } from "@/lib/redirect-url";
 import { CategoryTabs } from "./_components/CategoryTabs";
 import { CollectNewsButton } from "./_components/CollectNewsButton";
 import { NewsCard } from "./_components/NewsCard";
+import { NewsSearch } from "./_components/NewsSearch";
 import {
   countArticlesByCategory,
   getOrSeedCategories,
@@ -17,7 +19,11 @@ import {
 export const instant = false;
 
 type NewsPageProps = {
-  searchParams: Promise<{ category?: string | string[] }>;
+  searchParams: Promise<{
+    category?: string | string[];
+    /** 키워드 검색어 */
+    q?: string | string[];
+  }>;
 };
 
 export default async function NewsPage({ searchParams }: NewsPageProps) {
@@ -29,12 +35,14 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
     redirect(signInPathFor("/news"));
   }
 
-  const { category } = await searchParams;
+  const { category, q } = await searchParams;
   const requestedFilter = Array.isArray(category) ? category[0] : category;
+  const keyword = normalizeSearchKeyword(q);
 
   const [categories, counts] = await Promise.all([
     getOrSeedCategories(userId),
-    countArticlesByCategory(userId),
+    // 탭의 건수도 검색 범위 안에서 센다 — 탭 숫자와 보이는 목록이 어긋나지 않게.
+    countArticlesByCategory(userId, keyword),
   ]);
 
   // 존재하지 않는 카테고리 id가 쿼리로 들어오면 '전체'로 되돌린다.
@@ -44,7 +52,10 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
       ? requestedFilter
       : undefined;
 
-  const articles = await listArticles(userId, activeFilter);
+  const articles = await listArticles(userId, {
+    category: activeFilter,
+    keyword,
+  });
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
@@ -69,21 +80,44 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
         </div>
       </header>
 
+      {/* 검색은 카테고리보다 넓은 범위를 좁히므로 탭 위에 둔다 —
+          탭의 건수는 이 검색 결과를 카테고리별로 나눈 값이다.
+          key로 적용된 검색어가 바뀔 때 입력창을 다시 만든다 (뒤로 가기 포함). */}
+      <div className="mb-4">
+        <NewsSearch
+          key={keyword ?? ""}
+          basePath="/news"
+          keyword={keyword}
+          category={activeFilter}
+          resultCount={counts.total}
+        />
+      </div>
+
       <div className="mb-6">
         <CategoryTabs
           categories={categories}
           counts={counts}
           active={activeFilter}
+          keyword={keyword}
         />
       </div>
 
       {articles.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          {/* '아예 없음' · '이 카테고리만 비어 있음' · '검색 결과 없음'은 다른 문구다.
+              검색 중일 때 counts는 검색 범위 안의 값이므로 그 분기에서는 쓰지 않는다. */}
           <p className="text-sm text-slate-600">
-            {counts.total === 0
-              ? "아직 수집된 뉴스가 없습니다. '뉴스 가져오기'를 눌러보세요."
-              : "이 카테고리에 해당하는 뉴스가 없습니다."}
+            {keyword
+              ? `'${keyword}'에 해당하는 뉴스가 없습니다.`
+              : counts.total === 0
+                ? "아직 수집된 뉴스가 없습니다. '뉴스 가져오기'를 눌러보세요."
+                : "이 카테고리에 해당하는 뉴스가 없습니다."}
           </p>
+          {keyword && (
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
+              제목과 요약에서 키워드를 찾습니다. 다른 키워드로 검색해 보세요.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

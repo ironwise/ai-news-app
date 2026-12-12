@@ -10,8 +10,10 @@ TechCrunch와 The Verge의 AI 섹션 RSS를 수집해, Claude가 한국어로 �
 - Clerk 로그인 (로그인하지 않으면 뉴스를 볼 수 없습니다)
 - '뉴스 가져오기' 버튼으로 RSS 수집 → Claude가 기사당 한 번의 호출로 번역·요약·분류
 - 카테고리별 필터링, 카테고리 추가/수정/삭제
+- 키워드 검색 — 한국어 제목·요약과 원문 제목·발췌를 함께 찾으므로 번역 전 기사도 걸린다
 - 기사 카드의 '뉴스 저장' 버튼으로 Notion 데이터베이스에 아카이빙 (저장되면 '저장됨'으로 바뀐다)
-- 화면 두 개 — `/news`는 카테고리 필터와 전체 목록, `/dashboard`는 최신순 9장씩 페이지
+- 화면 두 개 — `/news`는 카테고리 필터와 전체 목록, `/dashboard`는 최신순 9장씩 페이지.
+  검색은 양쪽에 있고, 필터 상태는 주소(`?category=` · `?q=` · `?page=`)로만 표현된다
 
 ## 기술 스택
 
@@ -169,16 +171,17 @@ src/
   proxy.ts                          Clerk 라우트 보호 (Next 16의 middleware 후속)
   app/
     page.tsx                        로그인 화면 (로그인 상태면 /news로)
-    news/page.tsx                   카드 그리드 + 카테고리 필터
+    news/page.tsx                   카드 그리드 + 카테고리 필터 + 키워드 검색
     categories/page.tsx             카테고리 관리
     categories/actions.ts           카테고리 CRUD (Server Actions)
-    dashboard/page.tsx              대시보드 (수집 버튼 + 9장씩 페이지)
+    dashboard/page.tsx              대시보드 (수집 버튼 + 키워드 검색 + 9장씩 페이지)
     dashboard/error.tsx             조회 실패 시 retry()로 재조회
     api/news/collect/route.ts       1단계 — RSS 수집 (지난 24시간)
     api/news/analyze/route.ts       2단계 — 번역·요약·분류 (배치 UPDATE)
     api/notion/save/route.ts        Notion 저장
   db/schema.ts                      categories, articles 테이블
-  db/queries.ts                     목록 조회, 기본 카테고리 시드
+  db/queries.ts                     목록 조회(카테고리·키워드 필터), 기본 카테고리 시드
+  lib/news-filter.ts                목록 필터의 주소 표현 (?category= · ?q= · ?page=)
   lib/rss.ts                        피드 정의 + 파싱/정규화 (수집 윈도우 상수)
   lib/claude.ts                     번역·요약·분류 (MODEL 상수)
   lib/notion.ts                     Notion 페이지 생성 (PROPERTY_CANDIDATES)

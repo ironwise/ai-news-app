@@ -109,11 +109,16 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 
 ```
 <body class="min-h-full flex flex-col bg-slate-50 text-slate-900">
-  └ <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-10">   ← 대시보드
+  └ <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
       ├ header        제목 + 설명 ─────── 뉴스 가져오기 · 계정
-      ├ 카테고리 바   [전체][카테고리…][미분류]  [+ 카테고리]
-      └ 카드 그리드   grid gap-5 sm:grid-cols-2 lg:grid-cols-3
+      ├ 검색 줄       [ 키워드 입력      ] [검색]            ← 공통
+      ├ 카테고리 바   [전체][카테고리…][미분류]  [+ 카테고리]  ← /news만
+      ├ 카드 그리드   grid gap-5 sm:grid-cols-2 lg:grid-cols-3
+      └ 페이지네이션  [처음][이전] 1 2 [다음][끝]             ← /dashboard만
 ```
+
+두 목록 화면의 차이는 **의도된 것**이다 — `/news`는 카테고리로 나눠 전체를 한 번에,
+`/dashboard`는 9장씩 끊어 본다. 검색 줄만 양쪽에 공통으로 있다.
 
 - 콘텐츠 폭: 대시보드 `max-w-6xl`, 관리/설정 화면 `max-w-4xl`, 로그인·랜딩은
   `max-w-md`로 가운데 정렬.
@@ -178,6 +183,10 @@ function tabClass(selected: boolean) {
 - 건수는 별도 색 대신 `opacity-60`으로 낮춘다 — 선택/비선택 양쪽에서 같은 규칙이 먹는다.
 - 칩은 **링크**다(`<Link>`). 필터 상태는 URL 쿼리(`?category=`)로만 표현하고
   클라이언트 state로 들고 있지 않는다.
+- 주소는 직접 조립하지 말고 `newsHref({ category, keyword })`로 만든다 — 탭을 옮겨도
+  검색어(`?q=`)가 유지되어야 한다 (§4.10).
+- 검색 중에는 건수도 **검색 범위 안에서** 센다. 탭 숫자의 합이 보이는 목록과 맞아야
+  하므로, 검색 결과에 없는 카테고리는 `0`으로, 미분류는 아예 숨겨진다.
 - 칩과 추가 버튼의 높이를 맞춰야 하므로 패딩은 `px-3.5 py-1.5`로 통일한다.
 
 #### 카테고리 추가 버튼
@@ -348,6 +357,9 @@ function tabClass(selected: boolean) {
 
 - 모두 `<Link>`다. 페이지 이동은 주소(`?page=`)로 표현하고 클라이언트 상태로 만들지
   않는다 — 새로고침·뒤로 가기·북마크가 그대로 동작해야 한다.
+- 다른 필터는 **페이지를 넘겨도 유지된다.** `filter` 프롭으로 받아 모든 링크에 함께
+  싣는다(`newsHref(basePath, { ...filter, page })`) — 2페이지로 갔더니 검색이 풀리면
+  안 된다.
 - **1페이지는 쿼리 없이** `/dashboard`로 간다. 같은 화면에 주소가 두 개 생기지 않게 한다.
 - 이동 버튼은 비활성일 때도 **숨기지 않고** `opacity-60`으로 자리를 지킨다
   (§4.4). `<Link>`에는 `disabled`가 없으므로 `<span aria-disabled>`로 바꿔 렌더한다.
@@ -366,6 +378,50 @@ function tabClass(selected: boolean) {
 - 페이지가 하나뿐이면 **아무것도 렌더하지 않는다.**
 - 범위를 벗어난 `?page=`는 빈 화면 대신 가장 가까운 페이지로 떨어뜨린다
   (없는 카테고리를 '전체'로 되돌리는 §4.2와 같은 태도).
+
+### 4.10 키워드 검색 줄 — 헤더 바로 아래 (`/news` · `/dashboard` 공통)
+
+검색은 카테고리보다 넓은 범위를 좁히므로 헤더와 카드 사이, **카테고리 바 위**에
+둔다(`/news`는 `mb-4`, 카테고리 바가 없는 `/dashboard`는 `mb-6`).
+§4.2를 "카드 목록 바로 위"로 유지하면서, 위에서 아래로 *검색 → 카테고리 → 카드*
+순으로 범위가 좁아지게 읽힌다. 두 화면이 같은 `NewsSearch`를 쓰고 `basePath`만 다르다.
+
+```tsx
+<form role="search" onSubmit={…} className="flex w-full max-w-md gap-2">
+  <input
+    type="search"
+    maxLength={SEARCH_KEYWORD_MAX_LENGTH}
+    aria-label="키워드 검색"
+    placeholder="제목·요약에서 키워드 검색"
+    className="w-full flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+  />
+  <button
+    type="submit"
+    className="min-h-11 shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60 sm:min-h-0"
+  >
+    검색
+  </button>
+</form>
+```
+
+- 폭은 `max-w-md`. 카드 그리드 전체 폭을 쓰지 않는다 — 필터는 콘텐츠가 아니다.
+- `<form>`으로 감싸 **Enter와 '검색' 버튼이 같은 경로**로 제출되게 한다.
+  `onKeyDown`으로 Enter를 따로 잡지 말 것.
+- 확정된 검색어는 주소(`?q=`)에만 두고, **입력 중인 글자만** 로컬 state다(§4.2와 같은 태도).
+  제출은 `router.push(newsHref(...))`를 `startTransition`으로 감싼다.
+- 버튼은 Primary(§4.4). 진행 중에는 라벨을 `검색 → 검색 중…`으로 바꾸고 `disabled`를 준다.
+- 입력에 라벨 글자를 두지 않으므로 `aria-label="키워드 검색"`과 `role="search"`를 준다.
+- 검색어가 적용된 동안 아래에 건수와 해제를 한 줄로 붙인다(§4.7 진행 안내):
+  `mt-2 text-xs text-slate-500` — `'키워드' 검색 결과 N건  [검색 해제]`.
+  해제는 밑줄 텍스트 버튼이고, 주소에서 `?q=`만 빼 카테고리는 유지한다.
+- 검색 결과가 없을 때의 빈 상태는 **"이 카테고리에 뉴스가 없음"과 다른 문구**를 쓴다(§4.5):
+  `'키워드'에 해당하는 뉴스가 없습니다.` + 검색 범위 안내 한 줄.
+- 건수를 **두 번 말하지 않는다.** 페이지 헤더가 이미 건수를 말하는 `/dashboard`에서는
+  `resultCount`를 주지 않아 상태 줄이 `'키워드'로 검색 중 [검색 해제]`로 줄어든다.
+  대신 헤더가 주어를 바꿔 말한다 — `'키워드' 검색 결과 12건 중 2/2 페이지입니다.`
+  ("수집한 AI 뉴스 N건"을 그대로 쓰면 기사가 줄어든 것처럼 읽힌다.)
+- 페이지네이션이 있는 화면에서는 검색이 **항상 1페이지부터** 보여야 한다. 제출할 때
+  `page`를 넘기지 않으면 `newsHref`가 알아서 빼므로 따로 처리할 것이 없다(§4.9).
 
 ---
 
