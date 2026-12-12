@@ -43,7 +43,9 @@ export function CategoryRow({ category, articleCount }: Props) {
             >
               {category.name}
             </span>
-            <span className="text-xs text-slate-400">기사 {articleCount}건</span>
+            <span className="text-xs text-slate-400">
+              기사 {articleCount}건
+            </span>
           </div>
           <p className="mt-2 text-sm text-slate-600">
             {category.description ?? (

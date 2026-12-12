@@ -36,9 +36,7 @@ const DOT_CLASSES: Record<CategoryColor, string> = {
 };
 
 export function badgeClass(color: string | null | undefined): string {
-  return BADGE_CLASSES[
-    color && isCategoryColor(color) ? color : "slate"
-  ];
+  return BADGE_CLASSES[color && isCategoryColor(color) ? color : "slate"];
 }
 
 export function dotClass(color: string | null | undefined): string {

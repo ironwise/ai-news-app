@@ -73,8 +73,7 @@ async function resolveDataSource(): Promise<DataSourceInfo> {
 
   try {
     const database = await notion.databases.retrieve({ database_id: id });
-    const dataSources =
-      "data_sources" in database ? database.data_sources : [];
+    const dataSources = "data_sources" in database ? database.data_sources : [];
 
     if (dataSources.length === 0) {
       throw new Error(

@@ -13,9 +13,7 @@ const ArticleAnalysis = z.object({
   titleKo: z
     .string()
     .describe("기사 제목을 자연스러운 한국어로 옮긴 것. 20자 내외."),
-  summaryKo: z
-    .string()
-    .describe("기사 내용을 한국어 2~3문장으로 요약한 것."),
+  summaryKo: z.string().describe("기사 내용을 한국어 2~3문장으로 요약한 것."),
   keyPoints: z
     .array(z.string())
     .describe("기사의 핵심 포인트. 한국어 한 줄짜리 항목 2~3개."),
@@ -53,9 +51,7 @@ function getClient(): Anthropic {
 function buildSystemPrompt(categories: Category[]): string {
   const categoryList = categories
     .map((c) =>
-      c.description
-        ? `- ${c.name}: ${c.description}`
-        : `- ${c.name}`,
+      c.description ? `- ${c.name}: ${c.description}` : `- ${c.name}`,
     )
     .join("\n");
 

@@ -6,7 +6,11 @@ import { newsHref } from "@/lib/news-filter";
 
 type Props = {
   categories: Category[];
-  counts: { byCategory: Map<string, number>; uncategorized: number; total: number };
+  counts: {
+    byCategory: Map<string, number>;
+    uncategorized: number;
+    total: number;
+  };
   /** 현재 선택된 필터 — undefined면 '전체' */
   active?: string;
   /** 적용된 검색어 — 탭을 옮겨도 유지되도록 주소에 함께 싣는다 */
@@ -38,7 +42,9 @@ export function CategoryTabs({ categories, counts, active, keyword }: Props) {
             href={newsHref("/news", { category: category.id, keyword })}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition ${tabClass(selected)}`}
           >
-            <span className={`size-2 rounded-full ${dotClass(category.color)}`} />
+            <span
+              className={`size-2 rounded-full ${dotClass(category.color)}`}
+            />
             {category.name} <span className="opacity-60">{count}</span>
           </Link>
         );

@@ -2,11 +2,7 @@
 
 import { useActionState } from "react";
 
-import {
-  createCategory,
-  updateCategory,
-  type ActionState,
-} from "../actions";
+import { createCategory, updateCategory, type ActionState } from "../actions";
 import { CATEGORY_COLORS, dotClass } from "@/lib/category-colors";
 
 const initialState: ActionState = { ok: true };
@@ -72,7 +68,9 @@ export function CategoryForm({ category, onDone }: Props) {
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-xs font-medium text-slate-600">색상</legend>
+        <legend className="mb-1 text-xs font-medium text-slate-600">
+          색상
+        </legend>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_COLORS.map((color) => (
             <label key={color} className="cursor-pointer">

@@ -17,13 +17,13 @@ TechCrunch와 The Verge의 AI 섹션 RSS를 수집해, Claude가 한국어로 �
 
 ## 기술 스택
 
-| 역할 | 사용 기술 |
-|---|---|
-| 프레임워크 | Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 |
-| 로그인 | Clerk |
-| 데이터베이스 | Neon (Postgres) + Drizzle ORM |
-| 번역·요약·분류 | Claude API (`claude-opus-5`, 구조화 출력) |
-| Notion 저장 | Notion 공식 API (`@notionhq/client`) |
+| 역할           | 사용 기술                                             |
+| -------------- | ----------------------------------------------------- |
+| 프레임워크     | Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 |
+| 로그인         | Clerk                                                 |
+| 데이터베이스   | Neon (Postgres) + Drizzle ORM                         |
+| 번역·요약·분류 | Claude API (`claude-opus-5`, 구조화 출력)             |
+| Notion 저장    | Notion 공식 API (`@notionhq/client`)                  |
 
 ## 설정
 
@@ -43,14 +43,14 @@ npm install
 cp .env.example .env.local
 ```
 
-| 변수 | 발급 위치 |
-|---|---|
-| `DATABASE_URL` | [Neon 콘솔](https://console.neon.tech) → 프로젝트 → Connection string (**Pooled connection**) |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | [Clerk 대시보드](https://dashboard.clerk.com) → 앱 → API Keys |
-| `CLERK_SECRET_KEY` | 위와 같은 화면 |
-| `ANTHROPIC_API_KEY` | [Claude 콘솔](https://console.anthropic.com) → API Keys |
-| `NOTION_TOKEN` | 아래 Notion 설정 참고 |
-| `NOTION_DATABASE_ID` | 아래 Notion 설정 참고 |
+| 변수                                | 발급 위치                                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                      | [Neon 콘솔](https://console.neon.tech) → 프로젝트 → Connection string (**Pooled connection**) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | [Clerk 대시보드](https://dashboard.clerk.com) → 앱 → API Keys                                 |
+| `CLERK_SECRET_KEY`                  | 위와 같은 화면                                                                                |
+| `ANTHROPIC_API_KEY`                 | [Claude 콘솔](https://console.anthropic.com) → API Keys                                       |
+| `NOTION_TOKEN`                      | 아래 Notion 설정 참고                                                                         |
+| `NOTION_DATABASE_ID`                | 아래 Notion 설정 참고                                                                         |
 
 ### 3. 데이터베이스 테이블 생성
 
@@ -78,18 +78,19 @@ npm run db:verify
    복사해 `NOTION_TOKEN`에 넣습니다.
 2. Notion에서 저장용 **데이터베이스**를 만들고, 아래 속성을 만듭니다.
 
-   | 속성 이름 (앞이 우선) | 받아주는 타입 | 필수 |
-   |---|---|---|
-   | (제목 속성) | `제목(Title)` | ✅ — 이름은 무엇이든 괜찮습니다 |
-   | `원문 링크` · `링크` · `URL` | `URL` 또는 `텍스트` | 선택 |
-   | `카테고리` · `분류` | `선택` · `다중 선택` · `텍스트` | 선택 |
-   | `출처` · `매체` | `선택` · `다중 선택` · `텍스트` | 선택 |
-   | `발행일` · `날짜` | `날짜` 또는 `텍스트`(`YYYY-MM-DD`) | 선택 |
-   | `요약` | `텍스트(Text)` | 선택 |
+   | 속성 이름 (앞이 우선)        | 받아주는 타입                      | 필수                            |
+   | ---------------------------- | ---------------------------------- | ------------------------------- |
+   | (제목 속성)                  | `제목(Title)`                      | ✅ — 이름은 무엇이든 괜찮습니다 |
+   | `원문 링크` · `링크` · `URL` | `URL` 또는 `텍스트`                | 선택                            |
+   | `카테고리` · `분류`          | `선택` · `다중 선택` · `텍스트`    | 선택                            |
+   | `출처` · `매체`              | `선택` · `다중 선택` · `텍스트`    | 선택                            |
+   | `발행일` · `날짜`            | `날짜` 또는 `텍스트`(`YYYY-MM-DD`) | 선택                            |
+   | `요약`                       | `텍스트(Text)`                     | 선택                            |
 
    제목 외의 속성은 **이름 후보와 타입이 하나라도 맞을 때** 채워지고, 전부 어긋나면
    조용히 건너뜁니다. 즉 속성을 하나도 안 만들어도 제목과 본문은 저장됩니다.
    후보와 타입 목록은 `src/lib/notion.ts`의 `PROPERTY_CANDIDATES` 한 곳에 있습니다.
+
 3. 그 데이터베이스 페이지 우측 상단 `···` → **연결** → 1번에서 만든 통합을 추가합니다.
 4. 데이터베이스 URL에서 ID를 꺼내 `NOTION_DATABASE_ID`에 넣습니다.
 

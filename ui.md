@@ -29,20 +29,20 @@
 
 ### 2.1 색
 
-| 역할 | 클래스 | 쓰는 곳 |
-|---|---|---|
-| 페이지 배경 | `bg-slate-50` | `<body>` (layout.tsx) |
-| 표면 | `bg-white` | 카드, 폼 패널, 선택 안 된 칩 |
-| 본문 텍스트 | `text-slate-900` | `<body>` 기본, 제목 |
-| 본문(요약) | `text-slate-700` | 기사 요약 |
-| 보조 텍스트 | `text-slate-600` | 리스트 항목, 라벨, 설명 |
-| 흐린 텍스트 | `text-slate-500` | 페이지 설명, 링크 기본색 |
-| 가장 흐린 텍스트 | `text-slate-400` | 날짜, 원문 제목, 건수 |
-| 테두리 | `border-slate-200` | 카드, 비활성 칩 |
-| 입력 테두리 | `border-slate-300` | input, 보조 버튼 |
-| 강조(Primary) | `bg-slate-900` / `hover:bg-slate-800` | 주요 버튼, 선택된 칩 |
-| 성공 | `border-emerald-200 bg-emerald-50 text-emerald-700` | 뉴스 저장 완료('저장됨') |
-| 오류 | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼 |
+| 역할             | 클래스                                                 | 쓰는 곳                      |
+| ---------------- | ------------------------------------------------------ | ---------------------------- |
+| 페이지 배경      | `bg-slate-50`                                          | `<body>` (layout.tsx)        |
+| 표면             | `bg-white`                                             | 카드, 폼 패널, 선택 안 된 칩 |
+| 본문 텍스트      | `text-slate-900`                                       | `<body>` 기본, 제목          |
+| 본문(요약)       | `text-slate-700`                                       | 기사 요약                    |
+| 보조 텍스트      | `text-slate-600`                                       | 리스트 항목, 라벨, 설명      |
+| 흐린 텍스트      | `text-slate-500`                                       | 페이지 설명, 링크 기본색     |
+| 가장 흐린 텍스트 | `text-slate-400`                                       | 날짜, 원문 제목, 건수        |
+| 테두리           | `border-slate-200`                                     | 카드, 비활성 칩              |
+| 입력 테두리      | `border-slate-300`                                     | input, 보조 버튼             |
+| 강조(Primary)    | `bg-slate-900` / `hover:bg-slate-800`                  | 주요 버튼, 선택된 칩         |
+| 성공             | `border-emerald-200 bg-emerald-50 text-emerald-700`    | 뉴스 저장 완료('저장됨')     |
+| 오류             | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼         |
 
 **다크 모드는 지원하지 않는다.** `dark:` 변형을 쓰지 말 것 (전역에 다크 팔레트가
 정의되어 있지 않아 일부만 반전된 화면이 된다).
@@ -71,25 +71,25 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 본문 폰트는 Geist이며 한국어는 `"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"`로
 폴백된다(`globals.css`의 `@theme inline`). 폰트를 추가로 불러오지 않는다.
 
-| 용도 | 클래스 |
-|---|---|
-| 랜딩 타이틀 | `text-3xl font-bold tracking-tight` |
-| 페이지 제목 | `text-2xl font-bold tracking-tight` |
-| 카드 제목 | `text-base font-bold leading-snug text-slate-900` |
-| 섹션 제목 | `text-sm font-semibold` |
-| 본문 | `text-sm leading-relaxed` |
-| 메타/보조 | `text-xs` |
+| 용도        | 클래스                                            |
+| ----------- | ------------------------------------------------- |
+| 랜딩 타이틀 | `text-3xl font-bold tracking-tight`               |
+| 페이지 제목 | `text-2xl font-bold tracking-tight`               |
+| 카드 제목   | `text-base font-bold leading-snug text-slate-900` |
+| 섹션 제목   | `text-sm font-semibold`                           |
+| 본문        | `text-sm leading-relaxed`                         |
+| 메타/보조   | `text-xs`                                         |
 
 한국어는 줄바꿈이 촘촘해 보이므로 **여러 줄 문단에는 항상 `leading-relaxed`** 를 준다.
 
 ### 2.4 모양 — 반지름 / 그림자 / 테두리
 
-| 요소 | 반지름 | 비고 |
-|---|---|---|
-| 카드, 빈 상태 패널 | `rounded-xl` | |
-| 폼 패널, 목록 행 | `rounded-lg` | |
-| 버튼, 입력 | `rounded-md` | |
-| 카테고리 칩, 배지, 점 | `rounded-full` | |
+| 요소                  | 반지름         | 비고 |
+| --------------------- | -------------- | ---- |
+| 카드, 빈 상태 패널    | `rounded-xl`   |      |
+| 폼 패널, 목록 행      | `rounded-lg`   |      |
+| 버튼, 입력            | `rounded-md`   |      |
+| 카테고리 칩, 배지, 점 | `rounded-full` |      |
 
 그림자는 **카드에만** 쓴다: `shadow-sm` → `hover:shadow-md`.
 버튼·칩·입력에는 그림자를 주지 않는다. 테두리는 항상 `border` 1px이며, 두꺼운
@@ -177,7 +177,7 @@ function tabClass(selected: boolean) {
     전체 <span className="opacity-60">{counts.total}</span>
   </Link>
   {/* …카테고리 칩… */}
-</nav>
+</nav>;
 ```
 
 - 건수는 별도 색 대신 `opacity-60`으로 낮춘다 — 선택/비선택 양쪽에서 같은 규칙이 먹는다.
@@ -200,7 +200,9 @@ function tabClass(selected: boolean) {
   aria-label="카테고리 추가"
   className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3.5 py-1.5 text-sm text-slate-500 transition hover:border-slate-400 hover:text-slate-900"
 >
-  <span aria-hidden className="text-base leading-none">+</span>
+  <span aria-hidden className="text-base leading-none">
+    +
+  </span>
   카테고리
 </Link>
 ```
@@ -219,15 +221,15 @@ function tabClass(selected: boolean) {
 
 내용 순서(바꾸지 말 것):
 
-| # | 영역 | 스타일 |
-|---|---|---|
-| 1 | 메타 줄 — 출처 / 카테고리 배지 / 날짜 | `mb-3 flex flex-wrap items-center gap-2 text-xs` |
-| 2 | 한국어 제목 | `text-base font-bold leading-snug text-slate-900` |
-| 3 | 원문 제목 | `mt-1 text-xs leading-relaxed text-slate-400` |
-| 4 | 한국어 요약 | `mt-3 text-sm leading-relaxed text-slate-700` |
-| 5 | 핵심 포인트 (있을 때만) | `mt-3 space-y-1.5`, 각 항목 `flex gap-2 text-sm text-slate-600` |
-| 6 | 액션 줄 — 원문 보기 / 뉴스 저장 | `mt-auto flex items-center justify-between gap-3 pt-5` |
-| 7 | 오류 문구 (있을 때만) | `mt-2 text-xs leading-relaxed text-rose-600` |
+| #   | 영역                                  | 스타일                                                          |
+| --- | ------------------------------------- | --------------------------------------------------------------- |
+| 1   | 메타 줄 — 출처 / 카테고리 배지 / 날짜 | `mb-3 flex flex-wrap items-center gap-2 text-xs`                |
+| 2   | 한국어 제목                           | `text-base font-bold leading-snug text-slate-900`               |
+| 3   | 원문 제목                             | `mt-1 text-xs leading-relaxed text-slate-400`                   |
+| 4   | 한국어 요약                           | `mt-3 text-sm leading-relaxed text-slate-700`                   |
+| 5   | 핵심 포인트 (있을 때만)               | `mt-3 space-y-1.5`, 각 항목 `flex gap-2 text-sm text-slate-600` |
+| 6   | 액션 줄 — 원문 보기 / 뉴스 저장       | `mt-auto flex items-center justify-between gap-3 pt-5`          |
+| 7   | 오류 문구 (있을 때만)                 | `mt-2 text-xs leading-relaxed text-rose-600`                    |
 
 세부 규칙:
 
@@ -246,12 +248,12 @@ function tabClass(selected: boolean) {
 
 ### 4.4 버튼
 
-| 종류 | 클래스 | 쓰는 곳 |
-|---|---|---|
-| Primary | `rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60` | 뉴스 가져오기, 폼 제출 |
-| Secondary | `rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60` | 뉴스 저장, 수정 |
-| Danger | `rounded-md border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-50` | 삭제 |
-| Quiet(텍스트) | `text-sm text-slate-500 hover:text-slate-900` | 취소, 뒤로 가기, 보조 이동 |
+| 종류          | 클래스                                                                                                                               | 쓰는 곳                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Primary       | `rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60`                 | 뉴스 가져오기, 폼 제출     |
+| Secondary     | `rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60` | 뉴스 저장, 수정            |
+| Danger        | `rounded-md border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-50`                           | 삭제                       |
+| Quiet(텍스트) | `text-sm text-slate-500 hover:text-slate-900`                                                                                        | 취소, 뒤로 가기, 보조 이동 |
 
 - 비활성은 `disabled` 속성 + `disabled:opacity-60`(또는 `-50`)으로만 표현한다.
   숨기거나 회색 배경으로 바꾸지 않는다.
@@ -287,9 +289,7 @@ function tabClass(selected: boolean) {
 ```tsx
 <label className="block">
   <span className="mb-1 block text-xs font-medium text-slate-600">이름</span>
-  <input
-    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
-  />
+  <input className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900" />
 </label>
 ```
 
@@ -305,17 +305,19 @@ function tabClass(selected: boolean) {
 
 토스트나 모달 알림을 쓰지 않는다. **동작을 일으킨 컨트롤 바로 옆**에 작은 문구로 띄운다.
 
-| 종류 | 클래스 |
-|---|---|
-| 성공 | `text-sm text-emerald-600` (또는 `border-emerald-200 bg-emerald-50 text-emerald-700` 배지) |
-| 실패 | `text-sm text-rose-600` / 카드 안에서는 `text-xs` |
-| 진행 안내 | `text-xs text-slate-500` |
+| 종류      | 클래스                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------ |
+| 성공      | `text-sm text-emerald-600` (또는 `border-emerald-200 bg-emerald-50 text-emerald-700` 배지) |
+| 실패      | `text-sm text-rose-600` / 카드 안에서는 `text-xs`                                          |
+| 진행 안내 | `text-xs text-slate-500`                                                                   |
 
 오류가 여러 건이면 목록을 펼침으로 접는다:
 
 ```tsx
 <details>
-  <summary className="cursor-pointer text-xs text-rose-600">오류 3건 보기</summary>
+  <summary className="cursor-pointer text-xs text-rose-600">
+    오류 3건 보기
+  </summary>
   <ul className="mt-1 space-y-1 text-xs text-rose-600">…</ul>
 </details>
 ```
@@ -349,11 +351,11 @@ function tabClass(selected: boolean) {
 
 구성은 **`[처음] [이전] 1 … 48 49 [50] 51 52 … 100 [다음] [끝]`** 이다.
 
-| 요소 | 클래스 |
-|---|---|
-| 처음/이전/다음/끝 | Secondary 버튼과 같은 조합 + `inline-flex min-h-11 items-center sm:min-h-0` |
-| 페이지 번호 | 카테고리 칩과 같은 선택 규칙 — 현재 `border-slate-900 bg-slate-900 text-white`, 나머지 `border-slate-200 bg-white text-slate-600 hover:border-slate-400` |
-| 생략 기호 | `px-1 text-sm text-slate-400` + `aria-hidden` |
+| 요소              | 클래스                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 처음/이전/다음/끝 | Secondary 버튼과 같은 조합 + `inline-flex min-h-11 items-center sm:min-h-0`                                                                              |
+| 페이지 번호       | 카테고리 칩과 같은 선택 규칙 — 현재 `border-slate-900 bg-slate-900 text-white`, 나머지 `border-slate-200 bg-white text-slate-600 hover:border-slate-400` |
+| 생략 기호         | `px-1 text-sm text-slate-400` + `aria-hidden`                                                                                                            |
 
 - 모두 `<Link>`다. 페이지 이동은 주소(`?page=`)로 표현하고 클라이언트 상태로 만들지
   않는다 — 새로고침·뒤로 가기·북마크가 그대로 동작해야 한다.
@@ -367,12 +369,13 @@ function tabClass(selected: boolean) {
 - 번호는 **첫 페이지·마지막 페이지·현재 기준 앞뒤 2개**(`SIBLING_COUNT`)만 남긴다.
   끊긴 자리에만 `…`를 넣고, 번호가 이어지면 그 자리의 `…`는 생략한다.
 
-  | 상황 | 표시 |
-  |---|---|
-  | 100쪽 중 50쪽 | `1 … 48 49 **50** 51 52 … 100` |
-  | 100쪽 중 4쪽 | `1 2 3 **4** 5 6 … 100` (앞이 이어져 `…` 없음) |
+  | 상황          | 표시                                                |
+  | ------------- | --------------------------------------------------- |
+  | 100쪽 중 50쪽 | `1 … 48 49 **50** 51 52 … 100`                      |
+  | 100쪽 중 4쪽  | `1 2 3 **4** 5 6 … 100` (앞이 이어져 `…` 없음)      |
   | 100쪽 중 97쪽 | `1 … 95 96 **97** 98 99 100` (뒤가 이어져 `…` 없음) |
-  | 5쪽 중 3쪽 | `1 2 **3** 4 5` (전부 이어져 `…` 없음) |
+  | 5쪽 중 3쪽    | `1 2 **3** 4 5` (전부 이어져 `…` 없음)              |
+
 - 현재 페이지에 `aria-current="page"`를 준다. 번호만 있는 링크에는
   `aria-label="3페이지"`를 붙인다.
 - 페이지가 하나뿐이면 **아무것도 렌더하지 않는다.**
@@ -383,7 +386,7 @@ function tabClass(selected: boolean) {
 
 검색은 카테고리보다 넓은 범위를 좁히므로 헤더와 카드 사이, **카테고리 바 위**에
 둔다(`/news`는 `mb-4`, 카테고리 바가 없는 `/dashboard`는 `mb-6`).
-§4.2를 "카드 목록 바로 위"로 유지하면서, 위에서 아래로 *검색 → 카테고리 → 카드*
+§4.2를 "카드 목록 바로 위"로 유지하면서, 위에서 아래로 _검색 → 카테고리 → 카드_
 순으로 범위가 좁아지게 읽힌다. 두 화면이 같은 `NewsSearch`를 쓰고 `basePath`만 다르다.
 
 ```tsx

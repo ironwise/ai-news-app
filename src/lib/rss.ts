@@ -162,7 +162,8 @@ async function fetchFeed(source: FeedSource, since: Date): Promise<FeedFetch> {
       // 기본 UA는 일부 매체에서 차단되므로 일반 브라우저처럼 보이게 한다.
       "User-Agent":
         "Mozilla/5.0 (compatible; ai-news-collector/1.0; +https://github.com)",
-      Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      Accept:
+        "application/rss+xml, application/atom+xml, application/xml, text/xml",
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     cache: "no-store",
@@ -196,7 +197,9 @@ async function fetchFeed(source: FeedSource, since: Date): Promise<FeedFetch> {
     })
     .filter((item): item is FeedItem => item !== null);
 
-  const recent = parsed.filter((item) => isWithinWindow(item.publishedAt, since));
+  const recent = parsed.filter((item) =>
+    isWithinWindow(item.publishedAt, since),
+  );
 
   return {
     items: recent.slice(0, ITEMS_PER_FEED),

@@ -16,7 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "AI 뉴스 수집기",
-  description: "해외 AI 뉴스를 수집해 한국어로 요약하고 카테고리별로 정리합니다.",
+  description:
+    "해외 AI 뉴스를 수집해 한국어로 요약하고 카테고리별로 정리합니다.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

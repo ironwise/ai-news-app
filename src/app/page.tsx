@@ -2,7 +2,10 @@ import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
-import { DEFAULT_AFTER_SIGN_IN, sanitizeRedirectPath } from "@/lib/redirect-url";
+import {
+  DEFAULT_AFTER_SIGN_IN,
+  sanitizeRedirectPath,
+} from "@/lib/redirect-url";
 
 // 로그인 사용자별로 내용이 달라지는 페이지 — 프리렌더 대상이 아니다.
 export const instant = false;
@@ -17,7 +20,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   // 보호된 페이지에서 튕겨온 경우 그 경로로 돌려보낸다. 검증을 통과하지 못한
   // 값(외부 URL 등)은 버리고 기본 경로를 쓴다.
-  const afterSignIn = sanitizeRedirectPath(redirect_url) ?? DEFAULT_AFTER_SIGN_IN;
+  const afterSignIn =
+    sanitizeRedirectPath(redirect_url) ?? DEFAULT_AFTER_SIGN_IN;
 
   if (userId) {
     redirect(afterSignIn);

@@ -51,12 +51,12 @@ npm run db:verify    # DB 불변식 검증 — 키 없이 실행 가능
 이 버전은 학습 데이터와 API·관례가 다를 수 있으므로 **코드를 쓰기 전에
 `node_modules/next/dist/docs/` 의 해당 가이드를 읽어라.** 이 저장소에서 이미 드러난 차이:
 
-| 차이 | 이 저장소의 대응 |
-|---|---|
-| `middleware` 규칙 deprecated | 파일명이 **`src/proxy.ts`** (내용은 `clerkMiddleware()`) |
-| `cacheComponents: true` (`next.config.ts`) | `auth()`를 쓰는 **모든 페이지에 `export const instant = false`** 가 필요하다. 없으면 프리렌더가 깨진다 |
-| Tailwind 4 | PostCSS 대신 `next.config.ts`의 turbopack `*.css` → `@tailwindcss/turbopack` 로더 규칙 |
-| `error.tsx` 프롭이 `reset` → **`retry`** | `error`도 `Error`가 아닌 `unknown`이다. `reset`은 재조회 없이 리렌더만 하므로 쿼리 실패 복구에는 `retry()`를 쓴다 (`src/app/dashboard/error.tsx`) |
+| 차이                                       | 이 저장소의 대응                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `middleware` 규칙 deprecated               | 파일명이 **`src/proxy.ts`** (내용은 `clerkMiddleware()`)                                                                                          |
+| `cacheComponents: true` (`next.config.ts`) | `auth()`를 쓰는 **모든 페이지에 `export const instant = false`** 가 필요하다. 없으면 프리렌더가 깨진다                                            |
+| Tailwind 4                                 | PostCSS 대신 `next.config.ts`의 turbopack `*.css` → `@tailwindcss/turbopack` 로더 규칙                                                            |
+| `error.tsx` 프롭이 `reset` → **`retry`**   | `error`도 `Error`가 아닌 `unknown`이다. `reset`은 재조회 없이 리렌더만 하므로 쿼리 실패 복구에는 `retry()`를 쓴다 (`src/app/dashboard/error.tsx`) |
 
 ## 아키텍처
 

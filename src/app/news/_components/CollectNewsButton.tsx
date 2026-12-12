@@ -33,7 +33,8 @@ type Status =
 function summarizeCollect(result: CollectNewsResult): string {
   if (result.created > 0) {
     const parts = [`새 뉴스 ${result.created}건을 가져왔습니다.`];
-    if (result.skipped > 0) parts.push(`이미 있던 ${result.skipped}건은 건너뜀.`);
+    if (result.skipped > 0)
+      parts.push(`이미 있던 ${result.skipped}건은 건너뜀.`);
     return parts.join(" ");
   }
   if (result.skipped > 0) {
@@ -84,7 +85,8 @@ export function CollectNewsButton() {
       if (!response.ok && !("fetched" in body)) {
         setStatus({
           kind: "error",
-          message: body?.error ?? `요청이 실패했습니다 (HTTP ${response.status}).`,
+          message:
+            body?.error ?? `요청이 실패했습니다 (HTTP ${response.status}).`,
         });
         return;
       }
@@ -93,7 +95,9 @@ export function CollectNewsButton() {
       setStatus({
         kind: "error",
         message:
-          error instanceof Error ? error.message : "요청 중 오류가 발생했습니다.",
+          error instanceof Error
+            ? error.message
+            : "요청 중 오류가 발생했습니다.",
       });
       return;
     }

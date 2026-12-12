@@ -128,11 +128,12 @@ export default async function DashboardPage({
           ) : (
             <>
               <p className="text-sm text-slate-600">
-                아직 수집된 뉴스가 없습니다. 위의 &apos;뉴스 가져오기&apos;를 눌러보세요.
+                아직 수집된 뉴스가 없습니다. 위의 &apos;뉴스 가져오기&apos;를
+                눌러보세요.
               </p>
               <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
-                TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 기사를 모읍니다.
-                몇 초 걸립니다.
+                TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 기사를
+                모읍니다. 몇 초 걸립니다.
               </p>
             </>
           )}

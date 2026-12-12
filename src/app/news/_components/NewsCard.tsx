@@ -51,7 +51,8 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       if (!response.ok) {
         setSaveState({
           kind: "error",
-          message: body?.error ?? `저장에 실패했습니다 (HTTP ${response.status}).`,
+          message:
+            body?.error ?? `저장에 실패했습니다 (HTTP ${response.status}).`,
         });
         return;
       }
@@ -61,7 +62,9 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       setSaveState({
         kind: "error",
         message:
-          error instanceof Error ? error.message : "저장 중 오류가 발생했습니다.",
+          error instanceof Error
+            ? error.message
+            : "저장 중 오류가 발생했습니다.",
       });
     }
   }
@@ -172,7 +175,10 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
               key={index}
               className="flex gap-2 text-sm leading-relaxed text-slate-600"
             >
-              <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-slate-400" />
+              <span
+                aria-hidden
+                className="mt-1.5 size-1 shrink-0 rounded-full bg-slate-400"
+              />
               {point}
             </li>
           ))}

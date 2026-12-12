@@ -60,7 +60,10 @@ function Step({
 }) {
   // 비활성은 숨기지 않고 자리를 지킨 채 흐리게 둔다 (ui.md §4.4).
   return enabled ? (
-    <Link href={href} className={`${STEP_BASE} text-slate-700 hover:bg-slate-50`}>
+    <Link
+      href={href}
+      className={`${STEP_BASE} text-slate-700 hover:bg-slate-50`}
+    >
       {label}
     </Link>
   ) : (
@@ -84,11 +87,7 @@ export function Pagination({ page, totalPages, basePath, filter }: Props) {
     >
       {/* '처음'·'끝'도 1페이지·마지막 페이지에서는 갈 곳이 없으므로 같이 비활성이다. */}
       <Step href={hrefFor(1)} label="처음" enabled={page > 1} />
-      <Step
-        href={hrefFor(page - 1)}
-        label="이전"
-        enabled={page > 1}
-      />
+      <Step href={hrefFor(page - 1)} label="이전" enabled={page > 1} />
 
       {pageItems(page, totalPages).map((item, index) =>
         item === "gap" ? (
@@ -116,16 +115,8 @@ export function Pagination({ page, totalPages, basePath, filter }: Props) {
         ),
       )}
 
-      <Step
-        href={hrefFor(page + 1)}
-        label="다음"
-        enabled={page < totalPages}
-      />
-      <Step
-        href={hrefFor(totalPages)}
-        label="끝"
-        enabled={page < totalPages}
-      />
+      <Step href={hrefFor(page + 1)} label="다음" enabled={page < totalPages} />
+      <Step href={hrefFor(totalPages)} label="끝" enabled={page < totalPages} />
     </nav>
   );
 }
