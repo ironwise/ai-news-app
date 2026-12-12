@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 
+import { deleteArticle, type ActionState } from "../actions";
 import type { ArticleListItem } from "@/db/queries";
 import { badgeClass } from "@/lib/category-colors";
 import { SOURCE_LABELS } from "@/lib/rss";
@@ -11,6 +12,8 @@ type SaveState =
   | { kind: "saving" }
   | { kind: "saved"; url: string | null }
   | { kind: "error"; message: string };
+
+const INITIAL_DELETE_STATE: ActionState = { ok: true };
 
 function formatDate(date: Date | null): string {
   if (!date) return "날짜 미상";
@@ -23,14 +26,20 @@ function formatDate(date: Date | null): string {
 }
 
 export function NewsCard({ article }: { article: ArticleListItem }) {
-  const [state, setState] = useState<SaveState>(
+  const [saveState, setSaveState] = useState<SaveState>(
     article.notionPageId
       ? { kind: "saved", url: article.notionPageUrl }
       : { kind: "idle" },
   );
+  // 삭제는 외부 API 없이 DB만 만지므로 Server Action이다 — 성공하면 revalidate가
+  // 목록을 다시 읽어 카드가 사라진다 (낙관적으로 미리 지우지 않는다).
+  const [deleteState, deleteAction, deleting] = useActionState(
+    deleteArticle,
+    INITIAL_DELETE_STATE,
+  );
 
   async function saveToNotion() {
-    setState({ kind: "saving" });
+    setSaveState({ kind: "saving" });
     try {
       const response = await fetch("/api/notion/save", {
         method: "POST",
@@ -40,16 +49,16 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       const body = await response.json();
 
       if (!response.ok) {
-        setState({
+        setSaveState({
           kind: "error",
           message: body?.error ?? `저장에 실패했습니다 (HTTP ${response.status}).`,
         });
         return;
       }
 
-      setState({ kind: "saved", url: body?.url ?? null });
+      setSaveState({ kind: "saved", url: body?.url ?? null });
     } catch (error) {
-      setState({
+      setSaveState({
         kind: "error",
         message:
           error instanceof Error ? error.message : "저장 중 오류가 발생했습니다.",
@@ -57,7 +66,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
     }
   }
 
-  const saved = state.kind === "saved";
+  const saved = saveState.kind === "saved";
 
   // 번역·요약은 수집 이후의 단계에서 채워지므로, 그 전에는 원문으로 떨어뜨린다.
   // 제목이 원문으로 바뀌면 바로 아래 원문 제목 줄은 같은 내용이 되므로 생략한다.
@@ -72,25 +81,57 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
 
   return (
     <article className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
-          {SOURCE_LABELS[article.source] ?? article.source}
-        </span>
-        <span
-          className={`rounded-full px-2 py-0.5 font-medium ring-1 ${badgeClass(article.categoryColor)}`}
-        >
-          {article.categoryName ?? "미분류"}
-        </span>
-        <span className="text-slate-400">{formatDate(article.publishedAt)}</span>
-        {awaitingAnalysis && (
-          <span
-            className={`rounded-full px-2 py-0.5 font-medium ring-1 ${badgeClass(
-              analysisFailed ? "rose" : "slate",
-            )}`}
-          >
-            {analysisFailed ? "번역 실패" : "번역 대기"}
+      {/* 메타 줄과 삭제 버튼을 한 줄에 둔다 — 절대 위치 대신 flex로 나누어야
+          배지가 여러 줄로 접혀도 버튼 아래로 파고들지 않는다. */}
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+            {SOURCE_LABELS[article.source] ?? article.source}
           </span>
-        )}
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ring-1 ${badgeClass(article.categoryColor)}`}
+          >
+            {article.categoryName ?? "미분류"}
+          </span>
+          <span className="text-slate-400">
+            {formatDate(article.publishedAt)}
+          </span>
+          {awaitingAnalysis && (
+            <span
+              className={`rounded-full px-2 py-0.5 font-medium ring-1 ${badgeClass(
+                analysisFailed ? "rose" : "slate",
+              )}`}
+            >
+              {analysisFailed ? "번역 실패" : "번역 대기"}
+            </span>
+          )}
+        </div>
+
+        {/* 파괴적 동작이므로 실행 전에 무엇이 지워지는지 한국어로 확인받는다. */}
+        <form
+          action={async (formData) => {
+            const confirmed = window.confirm(
+              `'${title}'\n\n이 뉴스를 삭제할까요? 되돌릴 수 없습니다.`,
+            );
+            if (!confirmed) return;
+            await deleteAction(formData);
+          }}
+          className="shrink-0"
+        >
+          <input type="hidden" name="id" value={article.id} />
+          {/* 아이콘만 있는 컨트롤이므로 상태는 aria-label로 말한다.
+              모바일 탭 영역은 size-11(44px), 데스크톱은 size-8로 돌아간다. */}
+          <button
+            type="submit"
+            disabled={deleting}
+            aria-label={deleting ? "삭제 중" : "뉴스 삭제"}
+            className="-mt-1 -mr-1 inline-flex size-11 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 sm:-mt-0.5 sm:-mr-0.5 sm:size-8"
+          >
+            <span aria-hidden className="text-base leading-none">
+              {deleting ? "…" : "×"}
+            </span>
+          </button>
+        </form>
       </div>
 
       {/* break-words: 좁은 화면에서 끊기지 않는 긴 영문 토큰이 카드를 넘지 않게 한다 */}
@@ -150,9 +191,9 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
         </a>
 
         {saved ? (
-          state.url ? (
+          saveState.url ? (
             <a
-              href={state.url}
+              href={saveState.url}
               target="_blank"
               rel="noreferrer noopener"
               className="inline-flex min-h-11 items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 sm:min-h-0"
@@ -168,17 +209,24 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
           <button
             type="button"
             onClick={saveToNotion}
-            disabled={state.kind === "saving"}
+            disabled={saveState.kind === "saving"}
             className="inline-flex min-h-11 items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 sm:min-h-0"
           >
-            {state.kind === "saving" ? "저장 중…" : "뉴스 저장"}
+            {saveState.kind === "saving" ? "저장 중…" : "뉴스 저장"}
           </button>
         )}
       </div>
 
-      {state.kind === "error" && (
+      {saveState.kind === "error" && (
         <p className="mt-2 text-xs leading-relaxed text-rose-600">
-          {state.message}
+          {saveState.message}
+        </p>
+      )}
+
+      {/* 삭제 성공은 카드가 사라지는 것으로 보이므로, 실패했을 때만 이유를 남긴다. */}
+      {deleteState.message && !deleteState.ok && (
+        <p className="mt-2 text-xs leading-relaxed text-rose-600">
+          {deleteState.message}
         </p>
       )}
     </article>

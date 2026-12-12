@@ -335,3 +335,19 @@ export async function markAnalysisFailed(
     })
     .where(and(eq(articles.id, articleId), eq(articles.userId, userId)));
 }
+
+/**
+ * 기사 한 건을 지운다. `userId` 조건으로 남의 기사를 지우지 못하게 막는다.
+ * 대상이 없으면(이미 지워졌거나 남의 것) false다 — 호출 측이 문구를 정한다.
+ */
+export async function deleteArticle(
+  userId: string,
+  articleId: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(articles)
+    .where(and(eq(articles.id, articleId), eq(articles.userId, userId)))
+    .returning({ id: articles.id });
+
+  return deleted.length > 0;
+}
