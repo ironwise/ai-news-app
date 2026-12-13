@@ -1,0 +1,7 @@
+# 저장소 안에서는 줄바꿈을 LF 하나로 통일한다.
+# Windows·macOS에서 같이 작업해도 체크아웃 때 CRLF로 바뀌지 않아
+# "LF will be replaced by CRLF" 경고와 줄바꿈만 바뀐 diff가 생기지 않는다.
+* text=auto eol=lf
+
+# 바이너리는 변환 대상에서 뺀다 (svg는 텍스트라 위 규칙을 그대로 따른다).
+*.ico binary
