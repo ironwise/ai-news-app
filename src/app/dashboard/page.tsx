@@ -45,6 +45,10 @@ export default async function DashboardPage({
   const total = await countArticles(userId, { keyword });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // 제목 옆 배지는 '검색 결과'가 아니라 '수집해 둔 전체'를 말한다. 검색 중이 아니면
+  // 같은 값이므로 쿼리를 한 번 더 돌리지 않는다.
+  const collectedTotal = keyword ? await countArticles(userId) : total;
+
   // 숫자가 아니거나 범위를 벗어난 값은 빈 화면 대신 가장 가까운 페이지로 떨어뜨린다
   // (존재하지 않는 카테고리를 '전체'로 되돌리는 /news와 같은 태도).
   const page = Number.isInteger(requestedPage)
@@ -64,19 +68,26 @@ export default async function DashboardPage({
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
-          {/* 검색 중에는 건수가 '보유 전체'가 아니라 '검색 결과'다 — 같은 문구를
-              쓰면 수집한 기사가 줄어든 것처럼 읽히므로 주어를 바꾼다. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
+            {/* 0건일 때는 아래 빈 상태 패널이 같은 말을 하므로 숨긴다. */}
+            {collectedTotal > 0 ? (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                총 {collectedTotal}개의 뉴스
+              </span>
+            ) : null}
+          </div>
+          {/* 보유 전체 건수는 제목 옆 배지가 말하므로 여기서 반복하지 않는다
+              (ui.md §4.10 — 건수를 두 번 말하지 않는다). 검색 중의 건수는 '보유
+              전체'가 아니라 '검색 결과'라 주어가 다르므로 여기서 말한다. */}
           <p className="mt-1 text-sm text-slate-500">
             {keyword
               ? totalPages > 1
                 ? `'${keyword}' 검색 결과 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
                 : `'${keyword}' 검색 결과 ${total}건입니다.`
-              : total === 0
-                ? "수집한 AI 뉴스를 최신순으로 모아 봅니다."
-                : totalPages > 1
-                  ? `수집한 AI 뉴스 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
-                  : `수집한 AI 뉴스 ${total}건을 최신순으로 모아 봅니다.`}
+              : totalPages > 1
+                ? `수집한 AI 뉴스를 최신순으로 모아 봅니다. ${page}/${totalPages} 페이지입니다.`
+                : "수집한 AI 뉴스를 최신순으로 모아 봅니다."}
           </p>
         </div>
         <div className="flex items-start gap-4">
