@@ -37,12 +37,18 @@
 | 본문(요약)       | `text-slate-700`                                       | 기사 요약                    |
 | 보조 텍스트      | `text-slate-600`                                       | 리스트 항목, 라벨, 설명      |
 | 흐린 텍스트      | `text-slate-500`                                       | 페이지 설명, 링크 기본색     |
-| 가장 흐린 텍스트 | `text-slate-400`                                       | 날짜, 원문 제목, 건수        |
-| 테두리           | `border-slate-200`                                     | 카드, 비활성 칩              |
+| 가장 흐린 텍스트 | `text-slate-400`                                       | 건수, 아이콘, 불릿 점        |
+| 테두리           | `border-slate-200`                                     | 카드, 비활성 칩, 메타 구분선 |
+| 카드 안 구분선   | `border-slate-100`                                     | 카드의 콘텐츠/액션 경계      |
 | 입력 테두리      | `border-slate-300`                                     | input, 보조 버튼             |
 | 강조(Primary)    | `bg-slate-900` / `hover:bg-slate-800`                  | 주요 버튼, 선택된 칩         |
 | 성공             | `border-emerald-200 bg-emerald-50 text-emerald-700`    | 뉴스 저장 완료('저장됨')     |
 | 오류             | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼         |
+
+**글자색의 하한은 `text-slate-500`이다.** `text-slate-400`은 흰 배경에서 대비가
+2.8:1밖에 되지 않아 작은 글자에 쓰면 WCAG AA(4.5:1)에 못 미친다. 날짜·원문 제목처럼
+작고 흐린 글자도 `text-slate-500`(4.6:1)까지만 낮추고, `slate-400`은 **글자가 아닌
+표시**(불릿 점, 아이콘, 건수 같은 장식성 숫자)에만 남긴다.
 
 **다크 모드는 지원하지 않는다.** `dark:` 변형을 쓰지 말 것 (전역에 다크 팔레트가
 정의되어 있지 않아 일부만 반전된 화면이 된다).
@@ -71,16 +77,22 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 본문 폰트는 Geist이며 한국어는 `"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"`로
 폴백된다(`globals.css`의 `@theme inline`). 폰트를 추가로 불러오지 않는다.
 
-| 용도        | 클래스                                            |
-| ----------- | ------------------------------------------------- |
-| 랜딩 타이틀 | `text-3xl font-bold tracking-tight`               |
-| 페이지 제목 | `text-2xl font-bold tracking-tight`               |
-| 카드 제목   | `text-base font-bold leading-snug text-slate-900` |
-| 섹션 제목   | `text-sm font-semibold`                           |
-| 본문        | `text-sm leading-relaxed`                         |
-| 메타/보조   | `text-xs`                                         |
+| 용도        | 클래스                                                                          |
+| ----------- | ------------------------------------------------------------------------------- |
+| 랜딩 타이틀 | `text-3xl font-bold tracking-tight`                                             |
+| 페이지 제목 | `text-2xl font-bold tracking-tight`                                             |
+| 카드 제목   | `text-lg font-semibold leading-snug tracking-tight text-balance text-slate-900` |
+| 섹션 제목   | `text-sm font-semibold`                                                         |
+| 본문        | `text-sm leading-relaxed`                                                       |
+| 메타/보조   | `text-xs`                                                                       |
 
 한국어는 줄바꿈이 촘촘해 보이므로 **여러 줄 문단에는 항상 `leading-relaxed`** 를 준다.
+
+**한국어 본문·제목에는 `break-keep`을 준다.** 브라우저 기본값은 한글을 음절 단위로
+끊어 '줄 / 인'처럼 낱말 가운데가 잘린다. `break-keep`(`word-break: keep-all`)은 어절을
+붙여 두고, 함께 준 `break-words`는 그래도 한 줄에 들어가지 않는 **긴 영문 토큰만**
+쪼갠다 — 좁은 카드에서 둘을 같이 쓴다. 제목처럼 2~3줄짜리 짧은 덩어리에는
+`text-balance`를, 긴 문단에는 `text-pretty`를 더해 끝줄에 한 단어만 남지 않게 한다.
 
 ### 2.4 모양 — 반지름 / 그림자 / 테두리
 
@@ -91,7 +103,8 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 | 버튼, 입력            | `rounded-md`   |      |
 | 카테고리 칩, 배지, 점 | `rounded-full` |      |
 
-그림자는 **카드에만** 쓴다: `shadow-sm` → `hover:shadow-md`.
+그림자는 **카드에만** 쓴다: `shadow-sm` → `hover:shadow-md`(테두리도 함께
+`hover:border-slate-300`으로 한 칸 진해진다 — §5).
 버튼·칩·입력에는 그림자를 주지 않는다. 테두리는 항상 `border` 1px이며, 두꺼운
 테두리나 `ring`은 배지(`ring-1`)와 포커스 표시에만 쓴다.
 
@@ -101,7 +114,9 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 - 카드 내부 패딩: `p-5` / 폼·목록 행: `p-4`~`p-5`
 - 카드 그리드 간격: `gap-5`
 - 칩 사이: `gap-2`
-- 카드 안 블록 사이: `mt-1`(짝 지어진 줄) / `mt-3`(문단 전환) / `pt-5`(하단 액션)
+- 카드 안 블록 사이는 **세 단계**로만 띄운다. 간격이 곧 묶음이므로 값을 섞지 마라:
+  `mt-1`(짝 지어진 줄 — 제목과 원문 제목) < `mt-3`(문단 전환 — 요약) <
+  `mt-4`(블록 전환 — 핵심 포인트). 하단 액션은 `mt-auto pt-6` + 구분선 아래 `pt-4`.
 
 ---
 
@@ -212,39 +227,60 @@ function tabClass(selected: boolean) {
 
 ### 4.3 뉴스 카드
 
-대시보드의 기본 단위. **높이를 서로 맞추고 액션을 바닥에 고정**하는 것이 핵심이다
+대시보드의 기본 단위. **제목이 주인공이고, 나머지는 제목을 고르게 돕는 보조 정보**다.
+스무 장을 훑으며 '무엇을 읽을지' 고르는 화면이므로 칩·배지가 제목보다 먼저 읽히면
+안 된다. 구조는 **높이를 서로 맞추고 액션을 바닥에 고정**한다
 (`h-full` + `flex-col` + 액션 줄의 `mt-auto`).
 
 ```tsx
-<article className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+<article className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-slate-300 hover:shadow-md motion-reduce:transition-none">
 ```
+
+`group`은 장식이 아니다 — 카드에 올렸을 때 **제목에 밑줄이 들어가고 삭제 버튼이
+드러나게** 하는 연결고리다(§5).
 
 내용 순서(바꾸지 말 것):
 
-| #   | 영역                                  | 스타일                                                          |
-| --- | ------------------------------------- | --------------------------------------------------------------- |
-| 1   | 메타 줄 — 출처 / 카테고리 배지 / 날짜 | `mb-3 flex flex-wrap items-center gap-2 text-xs`                |
-| 2   | 한국어 제목                           | `text-base font-bold leading-snug text-slate-900`               |
-| 3   | 원문 제목                             | `mt-1 text-xs leading-relaxed text-slate-400`                   |
-| 4   | 한국어 요약                           | `mt-3 text-sm leading-relaxed text-slate-700`                   |
-| 5   | 핵심 포인트 (있을 때만)               | `mt-3 space-y-1.5`, 각 항목 `flex gap-2 text-sm text-slate-600` |
-| 6   | 액션 줄 — 원문 보기 / 뉴스 저장       | `mt-auto flex items-center justify-between gap-3 pt-5`          |
-| 7   | 오류 문구 (있을 때만)                 | `mt-2 text-xs leading-relaxed text-rose-600`                    |
+| #   | 영역                             | 스타일                                                                                                         |
+| --- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 1   | 메타 줄 — 카테고리 / 출처 / 날짜 | `mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs`                                                 |
+| 2   | 한국어 제목 (원문 링크)          | `text-lg font-semibold leading-snug tracking-tight text-balance break-keep break-words`                        |
+| 3   | 원문 제목                        | `mt-1 line-clamp-2 text-xs leading-relaxed break-keep break-words text-slate-500`                              |
+| 4   | 한국어 요약                      | `mt-3 text-sm leading-relaxed break-keep text-pretty text-slate-700`                                           |
+| 5   | 핵심 포인트 (있을 때만)          | `mt-4 space-y-1.5`, 각 항목 `flex gap-2 text-sm leading-relaxed break-keep text-slate-600`                     |
+| 6   | 액션 줄 — 원문 보기 / 뉴스 저장  | `mt-auto pt-6` > `-mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 pt-4` |
+| 7   | 오류 문구 (있을 때만)            | `mt-2 text-xs leading-relaxed text-rose-600`                                                                   |
 
 세부 규칙:
 
-- 출처 배지: `rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600`
-  (라벨은 `SOURCE_LABELS`에서 가져오고, 없으면 원래 값을 그대로 쓴다)
-- 카테고리 배지: `rounded-full px-2 py-0.5 font-medium ring-1` + `badgeClass(...)`.
-  카테고리가 없으면 **"미분류"** 문구와 기본 `slate` 색으로 떨어진다.
+- **메타 줄에 칩을 쌓지 않는다.** 카테고리는 배지 대신 **색 점 + 글자**
+  (`inline-flex items-center gap-1.5 font-medium text-slate-700` + `size-1.5 rounded-full ${dotClass(...)}`),
+  출처는 `font-medium text-slate-600`, 날짜는 `text-slate-500`이다.
+  카테고리가 없으면 **"미분류"** 문구와 기본 `slate` 점으로 떨어진다.
+- 출처와 날짜는 붙여 두면 한 문장처럼 읽히므로 **세로 실선**(`h-3 w-px bg-slate-200`)으로
+  끊고, 줄바꿈될 때 구분선만 다음 줄에 남지 않도록 **둘을 한 `span`으로 묶는다**
+  (모바일 1열에서는 실제로 이 지점에서 접힌다).
+- 줄에 남는 유일한 pill은 **'번역 대기'·'번역 실패'** 상태 배지다
+  (`rounded-full px-2 py-0.5 font-medium ring-1` + `badgeClass("slate" | "rose")`).
+  배지가 하나뿐이라 상태가 눈에 들어온다 — 여기에 다른 pill을 더하지 마라.
 - 날짜: `Intl.DateTimeFormat("ko-KR", { month:"long", day:"numeric", hour:"2-digit", minute:"2-digit" })`,
   값이 없으면 `"날짜 미상"`.
-- 불릿은 `list-disc` 대신 `size-1 rounded-full bg-slate-400` 점을 `mt-1.5`로 띄워
-  한국어 줄간격에 맞춘다.
+- **제목 자체가 원문 링크**다(`<h2>` 안의 `<a>`). 카드 전체를 링크로 감싸지는 않는다 —
+  안에 버튼이 있어 중첩 클릭이 된다. 포커스는
+  `focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900`.
+- 원문 제목(3)은 확인용이므로 `line-clamp-2`로 묶어 카드 높이를 먹지 않게 한다.
+- 불릿은 `list-disc` 대신 `size-1 rounded-full bg-slate-400` 점을 `mt-2`로 띄워
+  한국어 줄간격(`leading-relaxed`)의 첫 줄 중앙에 맞춘다.
+- 읽는 영역과 누르는 영역은 **가는 선 하나**로 나눈다. 바깥 `div`가 `mt-auto pt-6`으로
+  액션을 바닥에 붙이며 선 위 여백을 만들고, 안쪽 `div`가 `-mx-5`/`px-5`로 카드 패딩을
+  가로질러 선을 카드 폭까지 늘린다. 카드 안에 선은 이 하나뿐이다.
 - 외부 링크는 예외 없이 `target="_blank" rel="noreferrer noopener"`, 끝에 `↗`.
-- 카드 전체를 링크로 감싸지 않는다 — 카드 안에 버튼이 있어 중첩 클릭이 된다.
-- 제목(2)과 원문 제목(3)에는 `break-words`를 준다. 모바일 1열에서 카드 폭이
+- 제목(2)·원문 제목(3)에는 `break-words`를 함께 준다. 모바일 1열에서 카드 폭이
   312px 정도까지 줄어드는데, 끊기지 않는 긴 영문 토큰이 들어오면 카드를 넘친다.
+- 삭제(`×`)는 파괴적 동작이라 제목보다 먼저 눈에 들어오면 안 된다. 터치에서는 늘 보이고,
+  데스크톱에서는 카드에 올리거나 카드 안으로 포커스가 들어올 때만 드러낸다:
+  `sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100`
+  (`opacity-0`은 포커스를 막지 않으므로 키보드로도 닿는다).
 
 ### 4.4 버튼
 
@@ -430,8 +466,15 @@ function tabClass(selected: boolean) {
 
 ## 5. 상호작용 규칙
 
-- 호버가 있는 모든 요소에 `transition`을 붙인다(지속시간은 기본값).
-- 호버 효과는 한 가지만 바꾼다: 카드는 그림자, 칩은 테두리, 버튼은 배경, 링크는 글자색.
+- 호버가 있는 모든 요소에 `transition duration-200 motion-reduce:transition-none`을 붙인다
+  (`prefers-reduced-motion`을 켠 사용자에게는 움직임 없이 결과만 바뀐다).
+- 호버 효과는 **한 가지 뜻만** 전한다: 칩은 테두리, 버튼은 배경, 링크는 글자색.
+  카드만 예외로 `shadow-md` + `border-slate-300` + **제목 밑줄**을 함께 바꾸는데,
+  셋이 '이 카드가 눌리는 것이고 누르면 원문으로 간다'는 한 가지를 말하기 때문이다.
+  그림자만 바뀌면 무엇을 누르는 카드인지 보이지 않는다.
+- 숨겨 둔 컨트롤(카드의 삭제 `×`)은 `opacity`로만 감춘다. `hidden`·`display:none`은
+  키보드 포커스를 막고, 호버가 없는 터치 기기에서는 영영 닿지 않는다 — 그래서
+  `sm:` 이상에서만 감추고 `group-focus-within`으로 되살린다.
 - 클릭 후 바뀌는 서버 데이터는 `router.refresh()`를 `startTransition`으로 감싸
   갱신한다(페이지 전체 리로드 금지).
 - 낙관적 UI를 쓰지 않는다. 저장이 끝난 뒤에 상태를 바꾼다.
@@ -441,7 +484,8 @@ function tabClass(selected: boolean) {
 - 장식용 요소(점, 스피너, `+` 기호)에는 `aria-hidden`을 준다.
 - 아이콘만 있는 컨트롤에는 `aria-label`을 준다.
 - 상태를 색으로만 구분하지 않는다 — 배지에는 텍스트가, 선택된 칩에는 대비가 함께 있다.
-- 흐린 회색(`text-slate-400`)은 날짜·건수 같은 **보조 정보에만** 쓰고 본문에 쓰지 않는다.
+- 글자에 쓰는 가장 흐린 회색은 `text-slate-500`까지다(§2.1). `text-slate-400`은
+  대비가 2.8:1이라 **글자가 아닌 표시**(불릿 점, 아이콘)에만 쓴다.
 - 카드 제목은 `<h2>`, 페이지 제목은 `<h1>` — 시각적 크기 때문에 레벨을 건너뛰지 않는다.
 
 ## 7. 하지 말 것
