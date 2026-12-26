@@ -152,9 +152,9 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       {/* 제목이 카드의 주인공이다 — 본문보다 한 단계 크게 두고, 뉴스 카드의
           기본 기대대로 제목 자체를 원문 링크로 만든다. 카드 전체를 링크로
           감싸면 안의 버튼과 중첩 클릭이 되므로 제목에만 건다.
-          break-keep: 한국어를 어절 단위로 끊는다(기본값은 '줄 / 인'처럼 낱말 가운데를
-          자른다). break-words는 그래도 한 줄에 안 들어가는 긴 영문 토큰만 쪼갠다. */}
-      <h2 className="text-lg leading-snug font-semibold tracking-tight text-balance break-keep break-words text-slate-900">
+          한국어 어절 단위 줄바꿈은 globals.css가 전역으로 처리하고, break-words는
+          그래도 한 줄에 안 들어가는 긴 영문 토큰만 여기서 쪼갠다. */}
+      <h2 className="text-lg leading-snug font-semibold tracking-tight text-balance break-words text-slate-900">
         <a
           href={article.url}
           target="_blank"
@@ -166,7 +166,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       </h2>
       {article.titleKo !== null && (
         // 원문 제목은 확인용이므로 두 줄까지만 보여 카드 높이를 먹지 않게 한다.
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed break-keep break-words text-slate-500">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-500">
           {article.originalTitle}
         </p>
       )}
@@ -174,7 +174,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       {summary ? (
         // 발췌로 떨어진 경우는 길이가 제각각이라 카드 높이가 튀지 않게 줄 수를 제한한다.
         <p
-          className={`mt-3 text-sm leading-relaxed break-keep text-pretty text-slate-700 ${
+          className={`mt-3 text-sm leading-relaxed text-pretty text-slate-700 ${
             isSummaryExcerpt ? "line-clamp-4" : ""
           }`}
         >
@@ -198,7 +198,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
           {article.keyPoints.map((point, index) => (
             <li
               key={index}
-              className="flex gap-2 text-sm leading-relaxed break-keep text-slate-600"
+              className="flex gap-2 text-sm leading-relaxed text-slate-600"
             >
               <span
                 aria-hidden

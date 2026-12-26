@@ -31,11 +31,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     <main className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-16">
       <div className="max-w-md text-center">
         <h1 className="text-3xl font-bold tracking-tight">AI 뉴스 수집기</h1>
-        <p className="mt-3 text-sm leading-relaxed break-keep text-slate-600">
+        <p className="mt-3 text-sm leading-relaxed text-slate-600">
           TechCrunch와 The Verge의 AI 뉴스를 모아 Claude가 한국어로 요약하고
           카테고리별로 정리합니다. 마음에 드는 기사는 Notion에 바로 저장하세요.
         </p>
-        <p className="mt-4 text-xs break-keep text-slate-500">
+        <p className="mt-4 text-xs text-slate-500">
           뉴스를 보려면 로그인이 필요합니다.
         </p>
       </div>

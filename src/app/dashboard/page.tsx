@@ -80,7 +80,7 @@ export default async function DashboardPage({
           {/* 보유 전체 건수는 제목 옆 배지가 말하므로 여기서 반복하지 않는다
               (ui.md §4.10 — 건수를 두 번 말하지 않는다). 검색 중의 건수는 '보유
               전체'가 아니라 '검색 결과'라 주어가 다르므로 여기서 말한다. */}
-          <p className="mt-1 text-sm break-keep text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {keyword
               ? totalPages > 1
                 ? `'${keyword}' 검색 결과 ${total}건 중 ${page}/${totalPages} 페이지입니다.`
@@ -129,20 +129,20 @@ export default async function DashboardPage({
           {/* '아예 없음'과 '검색 결과 없음'은 다른 문구다 (/news와 같은 태도). */}
           {keyword ? (
             <>
-              <p className="text-sm break-keep text-slate-600">
+              <p className="text-sm text-slate-600">
                 &apos;{keyword}&apos;에 해당하는 뉴스가 없습니다.
               </p>
-              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed break-keep text-slate-500">
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
                 제목과 요약에서 키워드를 찾습니다. 다른 키워드로 검색해 보세요.
               </p>
             </>
           ) : (
             <>
-              <p className="text-sm break-keep text-slate-600">
+              <p className="text-sm text-slate-600">
                 아직 수집된 뉴스가 없습니다. 위의 &apos;뉴스 가져오기&apos;를
                 눌러보세요.
               </p>
-              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed break-keep text-slate-500">
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
                 TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 기사를
                 모읍니다. 몇 초 걸립니다.
               </p>

@@ -9,4 +9,11 @@
 
 body {
   font-family: var(--font-sans);
+
+  /* 한국어를 어절 단위로 끊는다. 브라우저 기본값(normal)은 한글을 음절로 끊어
+     '줄 / 인'처럼 낱말 가운데가 잘린다. 화면 전체가 한국어이므로 문단마다
+     `break-keep`을 붙이는 대신 여기 한 번만 선언한다(ui.md §2.3).
+     라틴 문자에는 영향이 없고(normal과 같다), 줄에 안 들어가는 긴 영문
+     토큰은 필요한 곳에서 `break-words`로 따로 쪼갠다. */
+  word-break: keep-all;
 }

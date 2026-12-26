@@ -62,7 +62,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI 뉴스</h1>
-          <p className="mt-1 text-sm break-keep text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             TechCrunch · The Verge에 지난 24시간 동안 올라온 AI 뉴스를 모읍니다.
           </p>
         </div>
@@ -106,7 +106,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
           {/* '아예 없음' · '이 카테고리만 비어 있음' · '검색 결과 없음'은 다른 문구다.
               검색 중일 때 counts는 검색 범위 안의 값이므로 그 분기에서는 쓰지 않는다. */}
-          <p className="text-sm break-keep text-slate-600">
+          <p className="text-sm text-slate-600">
             {keyword
               ? `'${keyword}'에 해당하는 뉴스가 없습니다.`
               : counts.total === 0
@@ -114,7 +114,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                 : "이 카테고리에 해당하는 뉴스가 없습니다."}
           </p>
           {keyword && (
-            <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed break-keep text-slate-500">
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
               제목과 요약에서 키워드를 찾습니다. 다른 키워드로 검색해 보세요.
             </p>
           )}

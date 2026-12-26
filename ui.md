@@ -2,8 +2,9 @@
 
 이 문서는 **AI 뉴스 수집기**의 화면을 만들 때 따르는 규칙이다.
 스타일은 전부 **Tailwind CSS v4** 유틸리티로 작성하고, 별도 CSS 파일이나
-컴포넌트 라이브러리는 쓰지 않는다. 전역 CSS는 `src/app/globals.css` 한 곳뿐이며
-폰트 변수 선언 외에는 비어 있다 — **이 상태를 유지한다.**
+컴포넌트 라이브러리는 쓰지 않는다. 전역 CSS는 `src/app/globals.css` 한 곳뿐이고
+거기 있는 것은 **폰트 변수와 `word-break: keep-all` 둘뿐**이다 — 화면 전체에
+예외 없이 걸리는 것만 여기 두고, 나머지는 전부 유틸리티로 쓴다.
 
 아래의 클래스 문자열은 예시가 아니라 **현재 코드에서 쓰는 값**이다.
 새 화면을 만들 때 임의의 값을 고르지 말고 여기 있는 조합을 재사용하라.
@@ -89,15 +90,17 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 
 한국어는 줄바꿈이 촘촘해 보이므로 **여러 줄 문단에는 항상 `leading-relaxed`** 를 준다.
 
-**한국어 본문·제목에는 `break-keep`을 준다.** 브라우저 기본값은 한글을 음절 단위로
-끊어 '줄 / 인'처럼 낱말 가운데가 잘린다. `break-keep`(`word-break: keep-all`)은 어절을
-붙여 두고, 함께 준 `break-words`는 그래도 한 줄에 들어가지 않는 **긴 영문 토큰만**
-쪼갠다 — 좁은 카드에서 둘을 같이 쓴다. 제목처럼 2~3줄짜리 짧은 덩어리에는
-`text-balance`를, 긴 문단에는 `text-pretty`를 더해 끝줄에 한 단어만 남지 않게 한다.
+**한국어 줄바꿈은 `globals.css`의 `body`가 전역으로 처리한다** —
+`word-break: keep-all`. 브라우저 기본값은 한글을 음절 단위로 끊어 '줄 / 인'처럼
+낱말 가운데가 잘리는데, 이 화면은 전부 한국어라 예외가 없다. 그래서 문단마다
+`break-keep`을 붙이지 않는다 — **JSX에 `break-keep`을 새로 쓰지 마라.**
 
-`body`에 전역으로 걸면 한 줄로 끝날 일이지만 `globals.css`는 폰트 변수만 두기로
-했으므로(§7), **줄바꿈될 수 있는 한국어 문단마다 클래스로 준다.** 한 줄짜리 버튼·
-라벨·칩은 접힐 일이 없으니 붙이지 않는다.
+전역 규칙이 건드리지 않는 두 가지는 유틸리티로 남아 있다:
+
+- `break-words` — 어절을 붙여 두면 끊기지 않는 **긴 영문 토큰**이 좁은 카드를
+  넘친다. 그런 값이 들어올 수 있는 곳(카드 제목·원문 제목)에만 준다.
+- `text-balance`(제목처럼 2~3줄짜리 짧은 덩어리) / `text-pretty`(긴 문단) —
+  끝줄에 한 단어만 남지 않게 한다.
 
 ### 2.4 모양 — 반지름 / 그림자 / 테두리
 
@@ -158,7 +161,7 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
   <div>
     <h1 className="text-2xl font-bold tracking-tight">AI 뉴스</h1>
-    <p className="mt-1 text-sm break-keep text-slate-500">
+    <p className="mt-1 text-sm text-slate-500">
       TechCrunch · The Verge의 AI 뉴스를 Claude가 한국어로 정리합니다.
     </p>
   </div>
@@ -249,10 +252,10 @@ function tabClass(selected: boolean) {
 | #   | 영역                             | 스타일                                                                                                         |
 | --- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | 1   | 메타 줄 — 카테고리 / 출처 / 날짜 | `mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs`                                                 |
-| 2   | 한국어 제목 (원문 링크)          | `text-lg font-semibold leading-snug tracking-tight text-balance break-keep break-words`                        |
-| 3   | 원문 제목                        | `mt-1 line-clamp-2 text-xs leading-relaxed break-keep break-words text-slate-500`                              |
-| 4   | 한국어 요약                      | `mt-3 text-sm leading-relaxed break-keep text-pretty text-slate-700`                                           |
-| 5   | 핵심 포인트 (있을 때만)          | `mt-4 space-y-1.5`, 각 항목 `flex gap-2 text-sm leading-relaxed break-keep text-slate-600`                     |
+| 2   | 한국어 제목 (원문 링크)          | `text-lg font-semibold leading-snug tracking-tight text-balance break-words`                                   |
+| 3   | 원문 제목                        | `mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-500`                                         |
+| 4   | 한국어 요약                      | `mt-3 text-sm leading-relaxed text-pretty text-slate-700`                                                      |
+| 5   | 핵심 포인트 (있을 때만)          | `mt-4 space-y-1.5`, 각 항목 `flex gap-2 text-sm leading-relaxed text-slate-600`                                |
 | 6   | 액션 줄 — 원문 보기 / 뉴스 저장  | `mt-auto pt-6` > `-mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 pt-4` |
 | 7   | 오류 문구 (있을 때만)            | `mt-2 text-xs leading-relaxed text-rose-600`                                                                   |
 
@@ -497,7 +500,9 @@ function tabClass(selected: boolean) {
 
 - `bg-${color}-100` 같은 동적 Tailwind 클래스 조립 (§2.2)
 - `dark:` 변형, 임의 값(`text-[13px]`), 인라인 `style`
-- 새 전역 CSS 규칙 추가 — `globals.css`는 폰트 변수 선언만 유지한다
+- 전역 CSS 규칙 추가 — `globals.css`는 폰트 변수와 `word-break`만 둔다.
+  화면 하나에만 필요한 규칙은 예외 없이 유틸리티로 쓴다
+- 문단에 `break-keep` 붙이기 — 전역으로 이미 걸려 있다 (§2.3)
 - `slate` 외의 회색 계열(`gray`, `zinc`, `neutral`) 혼용
 - 토스트·모달 알림, 카드 안의 카드, 2단계 이상의 그림자
 - 영어 원문 에러 메시지 노출
