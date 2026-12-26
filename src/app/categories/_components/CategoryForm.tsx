@@ -53,7 +53,7 @@ export function CategoryForm({ category, onDone }: Props) {
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-600">
             분류 기준 설명{" "}
-            <span className="font-normal text-slate-400">
+            <span className="font-normal text-slate-500">
               — Claude가 이 설명을 보고 기사를 분류합니다
             </span>
           </span>

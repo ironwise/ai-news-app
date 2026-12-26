@@ -29,26 +29,27 @@
 
 ### 2.1 색
 
-| 역할             | 클래스                                                 | 쓰는 곳                      |
-| ---------------- | ------------------------------------------------------ | ---------------------------- |
-| 페이지 배경      | `bg-slate-50`                                          | `<body>` (layout.tsx)        |
-| 표면             | `bg-white`                                             | 카드, 폼 패널, 선택 안 된 칩 |
-| 본문 텍스트      | `text-slate-900`                                       | `<body>` 기본, 제목          |
-| 본문(요약)       | `text-slate-700`                                       | 기사 요약                    |
-| 보조 텍스트      | `text-slate-600`                                       | 리스트 항목, 라벨, 설명      |
-| 흐린 텍스트      | `text-slate-500`                                       | 페이지 설명, 링크 기본색     |
-| 가장 흐린 텍스트 | `text-slate-400`                                       | 건수, 아이콘, 불릿 점        |
-| 테두리           | `border-slate-200`                                     | 카드, 비활성 칩, 메타 구분선 |
-| 카드 안 구분선   | `border-slate-100`                                     | 카드의 콘텐츠/액션 경계      |
-| 입력 테두리      | `border-slate-300`                                     | input, 보조 버튼             |
-| 강조(Primary)    | `bg-slate-900` / `hover:bg-slate-800`                  | 주요 버튼, 선택된 칩         |
-| 성공             | `border-emerald-200 bg-emerald-50 text-emerald-700`    | 뉴스 저장 완료('저장됨')     |
-| 오류             | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼         |
+| 역할           | 클래스                                                 | 쓰는 곳                      |
+| -------------- | ------------------------------------------------------ | ---------------------------- |
+| 페이지 배경    | `bg-slate-50`                                          | `<body>` (layout.tsx)        |
+| 표면           | `bg-white`                                             | 카드, 폼 패널, 선택 안 된 칩 |
+| 본문 텍스트    | `text-slate-900`                                       | `<body>` 기본, 제목          |
+| 본문(요약)     | `text-slate-700`                                       | 기사 요약                    |
+| 보조 텍스트    | `text-slate-600`                                       | 리스트 항목, 라벨, 설명      |
+| 흐린 텍스트    | `text-slate-500`                                       | 페이지 설명, 링크 기본색     |
+| 글자 아닌 표시 | `text-slate-400`                                       | 아이콘, 불릿 점, 생략 기호   |
+| 테두리         | `border-slate-200`                                     | 카드, 비활성 칩, 메타 구분선 |
+| 카드 안 구분선 | `border-slate-100`                                     | 카드의 콘텐츠/액션 경계      |
+| 입력 테두리    | `border-slate-300`                                     | input, 보조 버튼             |
+| 강조(Primary)  | `bg-slate-900` / `hover:bg-slate-800`                  | 주요 버튼, 선택된 칩         |
+| 성공           | `border-emerald-200 bg-emerald-50 text-emerald-700`    | 뉴스 저장 완료('저장됨')     |
+| 오류           | `text-rose-600`, `border-rose-200`, `hover:bg-rose-50` | 에러 문구, 삭제 버튼         |
 
 **글자색의 하한은 `text-slate-500`이다.** `text-slate-400`은 흰 배경에서 대비가
 2.8:1밖에 되지 않아 작은 글자에 쓰면 WCAG AA(4.5:1)에 못 미친다. 날짜·원문 제목처럼
 작고 흐린 글자도 `text-slate-500`(4.6:1)까지만 낮추고, `slate-400`은 **글자가 아닌
-표시**(불릿 점, 아이콘, 건수 같은 장식성 숫자)에만 남긴다.
+표시**에만 남긴다 — 지금 남아 있는 곳은 카드의 삭제 아이콘과 페이지네이션의
+생략 기호(`…`, `aria-hidden`) 둘뿐이다.
 
 **다크 모드는 지원하지 않는다.** `dark:` 변형을 쓰지 말 것 (전역에 다크 팔레트가
 정의되어 있지 않아 일부만 반전된 화면이 된다).
@@ -93,6 +94,10 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 붙여 두고, 함께 준 `break-words`는 그래도 한 줄에 들어가지 않는 **긴 영문 토큰만**
 쪼갠다 — 좁은 카드에서 둘을 같이 쓴다. 제목처럼 2~3줄짜리 짧은 덩어리에는
 `text-balance`를, 긴 문단에는 `text-pretty`를 더해 끝줄에 한 단어만 남지 않게 한다.
+
+`body`에 전역으로 걸면 한 줄로 끝날 일이지만 `globals.css`는 폰트 변수만 두기로
+했으므로(§7), **줄바꿈될 수 있는 한국어 문단마다 클래스로 준다.** 한 줄짜리 버튼·
+라벨·칩은 접힐 일이 없으니 붙이지 않는다.
 
 ### 2.4 모양 — 반지름 / 그림자 / 테두리
 
@@ -153,7 +158,7 @@ import { badgeClass, dotClass } from "@/lib/category-colors";
 <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
   <div>
     <h1 className="text-2xl font-bold tracking-tight">AI 뉴스</h1>
-    <p className="mt-1 text-sm text-slate-500">
+    <p className="mt-1 text-sm break-keep text-slate-500">
       TechCrunch · The Verge의 AI 뉴스를 Claude가 한국어로 정리합니다.
     </p>
   </div>
@@ -485,7 +490,7 @@ function tabClass(selected: boolean) {
 - 아이콘만 있는 컨트롤에는 `aria-label`을 준다.
 - 상태를 색으로만 구분하지 않는다 — 배지에는 텍스트가, 선택된 칩에는 대비가 함께 있다.
 - 글자에 쓰는 가장 흐린 회색은 `text-slate-500`까지다(§2.1). `text-slate-400`은
-  대비가 2.8:1이라 **글자가 아닌 표시**(불릿 점, 아이콘)에만 쓴다.
+  대비가 2.8:1이라 **글자가 아닌 표시**(불릿 점, 아이콘, `aria-hidden` 생략 기호)에만 쓴다.
 - 카드 제목은 `<h2>`, 페이지 제목은 `<h1>` — 시각적 크기 때문에 레벨을 건너뛰지 않는다.
 
 ## 7. 하지 말 것

@@ -50,11 +50,11 @@ export default async function CategoriesPage() {
       <section>
         <h2 className="mb-3 text-sm font-semibold">
           내 카테고리{" "}
-          <span className="font-normal text-slate-400">
+          <span className="font-normal text-slate-500">
             ({categories.length}개)
           </span>
         </h2>
-        <p className="mb-4 text-xs leading-relaxed text-slate-500">
+        <p className="mb-4 text-xs leading-relaxed break-keep text-slate-500">
           카테고리를 추가하거나 설명을 바꾸면 <strong>다음 수집부터</strong>{" "}
           분류에 반영됩니다. 이미 수집한 기사는 다시 분류되지 않습니다.
         </p>
@@ -68,7 +68,7 @@ export default async function CategoriesPage() {
           ))}
         </ul>
         {counts.uncategorized > 0 && (
-          <p className="mt-4 text-sm text-slate-500">
+          <p className="mt-4 text-sm break-keep text-slate-500">
             미분류 기사 {counts.uncategorized}건이 있습니다.
           </p>
         )}

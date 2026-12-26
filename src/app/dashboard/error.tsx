@@ -36,7 +36,7 @@ export default function DashboardError({
       </header>
 
       <div className="rounded-xl border border-rose-200 bg-white px-6 py-16 text-center">
-        <p className="text-sm text-rose-600">
+        <p className="text-sm break-keep text-rose-600">
           뉴스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
         </p>
         <button
@@ -47,7 +47,7 @@ export default function DashboardError({
           다시 시도
         </button>
         {digest && (
-          <p className="mt-3 text-xs text-slate-400">오류 코드 {digest}</p>
+          <p className="mt-3 text-xs text-slate-500">오류 코드 {digest}</p>
         )}
       </div>
     </main>

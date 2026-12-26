@@ -182,13 +182,13 @@ export function CollectNewsButton() {
       </button>
 
       {status.kind === "collecting" && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs break-keep text-slate-500">
           지난 24시간의 RSS를 읽는 중입니다. 몇 초 걸립니다.
         </p>
       )}
 
       {status.kind === "analyzing" && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs break-keep text-slate-500">
           {status.total > 0
             ? `Claude가 번역·요약하는 중입니다… ${status.done}/${status.total}건`
             : "Claude가 번역·요약하는 중입니다…"}
@@ -197,23 +197,25 @@ export function CollectNewsButton() {
 
       {status.kind === "done" && !isPending && (
         <div className="max-w-sm text-right">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs break-keep text-slate-600">
             {summarizeCollect(status.collect)}
           </p>
           {summarizeAnalyze(status.analyze) && (
-            <p className="text-xs text-slate-600">
+            <p className="text-xs break-keep text-slate-600">
               {summarizeAnalyze(status.analyze)}
             </p>
           )}
           {status.analyzeError && (
-            <p className="text-xs text-rose-600">{status.analyzeError}</p>
+            <p className="text-xs break-keep text-rose-600">
+              {status.analyzeError}
+            </p>
           )}
           {allErrors.length > 0 && (
             <details className="mt-1 text-left">
               <summary className="cursor-pointer text-xs text-rose-600">
                 오류 {allErrors.length}건 보기
               </summary>
-              <ul className="mt-1 space-y-1 text-xs text-rose-600">
+              <ul className="mt-1 space-y-1 text-xs break-keep text-rose-600">
                 {allErrors.map((message, index) => (
                   <li key={index}>{message}</li>
                 ))}
@@ -224,7 +226,7 @@ export function CollectNewsButton() {
       )}
 
       {status.kind === "error" && (
-        <p className="max-w-sm text-right text-xs text-rose-600">
+        <p className="max-w-sm text-right text-xs break-keep text-rose-600">
           {status.message}
         </p>
       )}

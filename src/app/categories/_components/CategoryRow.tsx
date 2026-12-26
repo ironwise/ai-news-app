@@ -43,13 +43,13 @@ export function CategoryRow({ category, articleCount }: Props) {
             >
               {category.name}
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500">
               기사 {articleCount}건
             </span>
           </div>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm break-keep text-slate-600">
             {category.description ?? (
-              <span className="text-slate-400">
+              <span className="break-keep text-slate-500">
                 분류 기준 설명이 없습니다. 설명을 추가하면 분류가 정확해집니다.
               </span>
             )}
@@ -88,7 +88,7 @@ export function CategoryRow({ category, articleCount }: Props) {
       </div>
 
       {state.message && !state.ok && (
-        <p className="mt-2 text-sm text-rose-600">{state.message}</p>
+        <p className="mt-2 text-sm break-keep text-rose-600">{state.message}</p>
       )}
     </li>
   );

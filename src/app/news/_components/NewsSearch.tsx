@@ -77,7 +77,7 @@ export function NewsSearch({
       </form>
 
       {keyword && !isPending && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs break-keep text-slate-500">
           {resultCount === undefined
             ? `'${keyword}'로 검색 중`
             : `'${keyword}' 검색 결과 ${resultCount}건`}{" "}
