@@ -1,9 +1,9 @@
-import { UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { signInPathFor } from "@/lib/redirect-url";
+import { AccountButton } from "@/app/_components/AccountButton";
 import { CategoryForm } from "./_components/CategoryForm";
 import { CategoryRow } from "./_components/CategoryRow";
 import { countArticlesByCategory, getOrSeedCategories } from "@/db/queries";
@@ -39,7 +39,7 @@ export default async function CategoriesPage() {
             카테고리 관리
           </h1>
         </div>
-        <UserButton />
+        <AccountButton />
       </header>
 
       <section className="mb-8 rounded-lg border border-slate-200 bg-white p-5">

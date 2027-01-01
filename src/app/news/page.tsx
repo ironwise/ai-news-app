@@ -1,10 +1,10 @@
-import { UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { normalizeSearchKeyword } from "@/lib/news-filter";
 import { signInPathFor } from "@/lib/redirect-url";
+import { AccountButton } from "@/app/_components/AccountButton";
 import { CategoryTabs } from "./_components/CategoryTabs";
 import { CollectNewsButton } from "./_components/CollectNewsButton";
 import { NewsCard } from "./_components/NewsCard";
@@ -69,7 +69,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
         <div className="flex items-start gap-4">
           <CollectNewsButton />
           <div className="flex flex-col items-end gap-2">
-            <UserButton />
+            <AccountButton />
             <Link
               href="/categories"
               className="text-xs text-slate-500 hover:text-slate-900"

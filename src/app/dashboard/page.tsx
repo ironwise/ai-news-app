@@ -1,4 +1,3 @@
-import { UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -6,6 +5,7 @@ import { redirect } from "next/navigation";
 import { countArticles, listArticles } from "@/db/queries";
 import { normalizeSearchKeyword } from "@/lib/news-filter";
 import { signInPathFor } from "@/lib/redirect-url";
+import { AccountButton } from "@/app/_components/AccountButton";
 import { CollectNewsButton } from "@/app/news/_components/CollectNewsButton";
 import { NewsCard } from "@/app/news/_components/NewsCard";
 import { NewsSearch } from "@/app/news/_components/NewsSearch";
@@ -14,8 +14,11 @@ import { Pagination } from "./_components/Pagination";
 // 로그인 사용자별로 내용이 달라지는 페이지 — 프리렌더 대상이 아니다.
 export const instant = false;
 
-/** 한 페이지에 보여줄 카드 수 — lg(3열) 기준으로 꽉 찬 3줄 */
-const PAGE_SIZE = 9;
+/**
+ * 한 페이지에 보여줄 카드 수 — lg(3열) 기준으로 꽉 찬 2줄.
+ * 페이지네이션과 푸터까지 스크롤 없이 한 화면에 들어오는 수다 (ui.md §4.9).
+ */
+const PAGE_SIZE = 6;
 
 type DashboardPageProps = {
   searchParams: Promise<{
@@ -65,8 +68,8 @@ export default async function DashboardPage({
   );
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 lg:py-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 lg:mb-3 lg:flex-nowrap">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
@@ -90,10 +93,21 @@ export default async function DashboardPage({
                 : "수집한 AI 뉴스를 최신순으로 모아 봅니다."}
           </p>
         </div>
+        {/* lg에서는 세로 공간을 아끼려고 검색을 헤더 줄 안에 넣고, 좁은 화면에서는
+            order-last + w-full로 헤더 아래 한 줄을 차지하게 한다.
+            건수는 헤더가 이미 말하므로 resultCount를 주지 않는다 (상태 줄은 검색어와
+            '검색 해제'만 보여 준다). key로 적용된 검색어가 바뀔 때 입력창을 다시 만든다. */}
+        <div className="order-last w-full lg:order-none lg:w-80 lg:shrink-0">
+          <NewsSearch
+            key={keyword ?? ""}
+            basePath="/dashboard"
+            keyword={keyword}
+          />
+        </div>
         <div className="flex items-start gap-4">
           <CollectNewsButton />
           <div className="flex flex-col items-end gap-2">
-            <UserButton />
+            <AccountButton />
             {/* 모바일에서는 min-h-11로 탭 영역을 확보하고, 음수 마진으로 글자의
                 오른쪽 정렬은 그대로 유지한다. */}
             <div className="-mr-2 flex items-center sm:mr-0">
@@ -113,16 +127,6 @@ export default async function DashboardPage({
           </div>
         </div>
       </header>
-
-      {/* 건수는 헤더가 이미 말하므로 resultCount를 주지 않는다 (상태 줄은 검색어와
-          '검색 해제'만 보여 준다). key로 적용된 검색어가 바뀔 때 입력창을 다시 만든다. */}
-      <div className="mb-6">
-        <NewsSearch
-          key={keyword ?? ""}
-          basePath="/dashboard"
-          keyword={keyword}
-        />
-      </div>
 
       {total === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
@@ -151,9 +155,9 @@ export default async function DashboardPage({
         </div>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
             {articles.map((article) => (
-              <NewsCard key={article.id} article={article} />
+              <NewsCard key={article.id} article={article} compact />
             ))}
           </div>
           {/* 페이지를 넘겨도 검색어가 풀리지 않도록 필터를 함께 넘긴다. */}
