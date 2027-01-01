@@ -11,7 +11,7 @@
 export function Footer() {
   return (
     <footer className="border-t border-slate-200">
-      <div className="mx-auto w-full max-w-6xl px-6 py-6">
+      <div className="mx-auto w-full max-w-6xl px-6 py-6 lg:py-3">
         <p className="text-center text-xs text-slate-500">
           Copyright 2027 AI 뉴스 수집기. Powered by Claude.
         </p>

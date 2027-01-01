@@ -25,7 +25,16 @@ function formatDate(date: Date | null): string {
   }).format(date);
 }
 
-export function NewsCard({ article }: { article: ArticleListItem }) {
+type NewsCardProps = {
+  article: ArticleListItem;
+  /**
+   * lg 이상에서 카드를 낮게 접는다 — 한 화면에 목록·페이지네이션·푸터가 모두
+   * 들어와야 하는 `/dashboard`용. 좁은 화면과 `/news`에서는 전체를 보여 준다.
+   */
+  compact?: boolean;
+};
+
+export function NewsCard({ article, compact = false }: NewsCardProps) {
   const [saveState, setSaveState] = useState<SaveState>(
     article.notionPageId
       ? { kind: "saved", url: article.notionPageUrl }
@@ -85,10 +94,18 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
   return (
     // group: 카드에 올렸을 때 제목에 밑줄이 들어가고 삭제 버튼이 드러나게 한다.
     // 그림자만 바뀌면 이 카드가 '무엇을 누르는 것'인지가 보이지 않는다.
-    <article className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-slate-300 hover:shadow-md motion-reduce:transition-none">
+    <article
+      className={`group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-slate-300 hover:shadow-md motion-reduce:transition-none ${
+        compact ? "lg:p-4" : ""
+      }`}
+    >
       {/* 메타 줄과 삭제 버튼을 한 줄에 둔다 — 절대 위치 대신 flex로 나누어야
           배지가 여러 줄로 접혀도 버튼 아래로 파고들지 않는다. */}
-      <div className="mb-3 flex items-start justify-between gap-2">
+      <div
+        className={`mb-3 flex items-start justify-between gap-2 ${
+          compact ? "lg:mb-1" : ""
+        }`}
+      >
         {/* 칩을 겹쳐 쓰면 제목보다 메타 줄이 먼저 읽힌다. 카테고리는 색 점,
             출처·날짜는 글자 톤으로만 구분하고 pill은 상태 배지에만 남긴다. */}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
@@ -140,7 +157,9 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
             type="submit"
             disabled={deleting}
             aria-label={deleting ? "삭제 중" : "뉴스 삭제"}
-            className="-mt-1 -mr-1 inline-flex size-11 items-center justify-center rounded-md text-slate-400 transition duration-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 motion-reduce:transition-none sm:-mt-0.5 sm:-mr-0.5 sm:size-8 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+            className={`-mt-1 -mr-1 inline-flex size-11 items-center justify-center rounded-md text-slate-400 transition duration-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 motion-reduce:transition-none sm:-mt-0.5 sm:-mr-0.5 sm:size-8 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 ${
+              compact ? "lg:size-6" : ""
+            }`}
           >
             <span aria-hidden className="text-base leading-none">
               {deleting ? "…" : "×"}
@@ -154,7 +173,11 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
           감싸면 안의 버튼과 중첩 클릭이 되므로 제목에만 건다.
           한국어 어절 단위 줄바꿈은 globals.css가 전역으로 처리하고, break-words는
           그래도 한 줄에 안 들어가는 긴 영문 토큰만 여기서 쪼갠다. */}
-      <h2 className="text-lg leading-snug font-semibold tracking-tight text-balance break-words text-slate-900">
+      <h2
+        className={`text-lg leading-snug font-semibold tracking-tight text-balance break-words text-slate-900 ${
+          compact ? "lg:line-clamp-2 lg:text-base lg:leading-snug" : ""
+        }`}
+      >
         <a
           href={article.url}
           target="_blank"
@@ -166,7 +189,11 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
       </h2>
       {article.titleKo !== null && (
         // 원문 제목은 확인용이므로 두 줄까지만 보여 카드 높이를 먹지 않게 한다.
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-500">
+        <p
+          className={`mt-1 line-clamp-2 text-xs leading-relaxed break-words text-slate-500 ${
+            compact ? "lg:line-clamp-1" : ""
+          }`}
+        >
           {article.originalTitle}
         </p>
       )}
@@ -176,7 +203,7 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
         <p
           className={`mt-3 text-sm leading-relaxed text-pretty text-slate-700 ${
             isSummaryExcerpt ? "line-clamp-4" : ""
-          }`}
+          } ${compact ? "lg:line-clamp-2" : ""}`}
         >
           {summary}
         </p>
@@ -194,7 +221,9 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
 
       {article.keyPoints.length > 0 && (
         // 요약과 간격이 같으면 한 덩어리로 읽히므로 한 단계 더 벌린다.
-        <ul className="mt-4 space-y-1.5">
+        <ul
+          className={`mt-4 space-y-1.5 ${compact ? "lg:mt-2 lg:space-y-1" : ""}`}
+        >
           {article.keyPoints.map((point, index) => (
             <li
               key={index}
@@ -214,8 +243,12 @@ export function NewsCard({ article }: { article: ArticleListItem }) {
           바닥에 붙이면서 선 위 여백(pt-6)을 만들고, 안쪽 div가 -mx-5/px-5로 카드
           패딩을 가로질러 선을 카드 폭까지 늘린다.
           액션 줄은 모바일에서 min-h-11로 탭 영역을 확보한다(sm 이상은 기존 높이). */}
-      <div className="mt-auto pt-6">
-        <div className="-mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 pt-4">
+      <div className={`mt-auto pt-6 ${compact ? "lg:pt-4" : ""}`}>
+        <div
+          className={`-mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 pt-4 ${
+            compact ? "lg:-mx-4 lg:px-4 lg:pt-3" : ""
+          }`}
+        >
           <a
             href={article.url}
             target="_blank"

@@ -30,7 +30,7 @@ export default function DashboardError({
       : undefined;
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 lg:py-4">
       <header className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
       </header>

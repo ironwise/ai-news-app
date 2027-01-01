@@ -7,7 +7,7 @@
  */
 export default function DashboardLoading() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 lg:py-4">
       <header className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">대시보드</h1>
         <p className="mt-1 text-sm text-slate-500">

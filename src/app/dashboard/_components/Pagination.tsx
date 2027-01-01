@@ -83,7 +83,7 @@ export function Pagination({ page, totalPages, basePath, filter }: Props) {
   return (
     <nav
       aria-label="페이지 이동"
-      className="mt-8 flex flex-wrap items-center justify-center gap-2"
+      className="mt-8 flex flex-wrap items-center justify-center gap-2 lg:mt-3"
     >
       {/* '처음'·'끝'도 1페이지·마지막 페이지에서는 갈 곳이 없으므로 같이 비활성이다. */}
       <Step href={hrefFor(1)} label="처음" enabled={page > 1} />
